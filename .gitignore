@@ -2,6 +2,8 @@
 .DS_Store
 .env
 /AGENTS.md
+/docs
+/task-feature
 .env.backup
 .env.production
 .phpactor.json
