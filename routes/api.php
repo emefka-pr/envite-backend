@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CustomerInvitationController;
 use App\Http\Controllers\Api\InvitationPublicController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,4 +38,12 @@ Route::prefix('invitations')->group(function () {
     Route::get('/{slug}/guest/{code}', [InvitationPublicController::class, 'showGuest']);
     Route::post('/{slug}/rsvp', [InvitationPublicController::class, 'storeRsvp'])
         ->middleware('throttle:5,1');
+});
+
+Route::prefix('customer')->middleware('auth:sanctum')->group(function () {
+    Route::get('/invitation', [CustomerInvitationController::class, 'show']);
+    Route::post('/invitation', [CustomerInvitationController::class, 'store']);
+    Route::put('/invitation', [CustomerInvitationController::class, 'update']);
+    Route::post('/invitation/cover', [CustomerInvitationController::class, 'uploadCover']);
+    Route::post('/invitation/gallery', [CustomerInvitationController::class, 'uploadGallery']);
 });
