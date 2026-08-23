@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\InvitationPublicController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,4 +30,11 @@ Route::prefix('auth')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
     });
+});
+
+Route::prefix('invitations')->group(function () {
+    Route::get('/{slug}', [InvitationPublicController::class, 'show']);
+    Route::get('/{slug}/guest/{code}', [InvitationPublicController::class, 'showGuest']);
+    Route::post('/{slug}/rsvp', [InvitationPublicController::class, 'storeRsvp'])
+        ->middleware('throttle:5,1');
 });
