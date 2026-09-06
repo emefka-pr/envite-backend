@@ -1,4 +1,6 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -6,4 +8,63 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-primary: #0f2742;
+    --color-primary-foreground: #ffffff;
+    --color-secondary: #e2e8f0;
+    --color-secondary-foreground: #0f172a;
+    --color-accent: #1e3a5f;
+    --color-accent-foreground: #ffffff;
+    --color-muted: #f1f5f9;
+    --color-muted-foreground: #64748b;
+    --color-background: #f8fafc;
+    --color-foreground: #0f172a;
+    --color-border: #e2e8f0;
+    --color-input: #cbd5e1;
+    --color-ring: #1e3a5f;
+    --color-card: #ffffff;
+    --color-card-foreground: #0f172a;
+    --color-destructive: #dc2626;
+    --color-destructive-foreground: #ffffff;
+
+    --radius-sm: 0.25rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+}
+
+.dark {
+    --color-primary: #1e3a5f;
+    --color-primary-foreground: #ffffff;
+    --color-secondary: #334155;
+    --color-secondary-foreground: #f8fafc;
+    --color-accent: #3b5a7a;
+    --color-accent-foreground: #ffffff;
+    --color-muted: #1e293b;
+    --color-muted-foreground: #94a3b8;
+    --color-background: #0f172a;
+    --color-foreground: #f8fafc;
+    --color-border: #334155;
+    --color-input: #475569;
+    --color-ring: #60a5fa;
+    --color-card: #1e293b;
+    --color-card-foreground: #f8fafc;
+    --color-destructive: #ef4444;
+    --color-destructive-foreground: #ffffff;
+}
+
+* {
+    border-color: var(--color-border);
+}
+
+body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
 }
