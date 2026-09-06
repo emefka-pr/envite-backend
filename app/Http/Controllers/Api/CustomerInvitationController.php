@@ -4,23 +4,23 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\InvitationResource;
-use App\Models\Invitation;
+use App\Services\InvitationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class CustomerInvitationController extends Controller
 {
+    public function __construct(
+        protected InvitationService $invitationService
+    ) {}
+
     /**
      * Show the invitation owned by the authenticated user.
      */
     public function show(Request $request): JsonResponse
     {
-        $invitation = $request->user()
-            ->invitations()
-            ->with('template')
-            ->first();
+        $invitation = $this->invitationService->getForUser($request->user());
 
         if (! $invitation) {
             return response()->json([
@@ -48,18 +48,7 @@ class CustomerInvitationController extends Controller
             'bride_name' => ['required', 'string', 'max:255'],
         ]);
 
-        if ($request->user()->invitations()->exists()) {
-            throw ValidationException::withMessages([
-                'template_id' => ['Anda hanya diperbolehkan memiliki satu undangan.'],
-            ]);
-        }
-
-        $invitation = $request->user()->invitations()->create([
-            'template_id' => $validated['template_id'],
-            'slug' => $this->generateSlug($validated['groom_name'], $validated['bride_name']),
-            'groom_name' => $validated['groom_name'],
-            'bride_name' => $validated['bride_name'],
-        ]);
+        $invitation = $this->invitationService->createForUser($request->user(), $validated);
 
         return response()->json([
             'invitation' => new InvitationResource($invitation->load('template')),
@@ -71,14 +60,6 @@ class CustomerInvitationController extends Controller
      */
     public function update(Request $request): JsonResponse
     {
-        $invitation = $request->user()->invitations()->first();
-
-        if (! $invitation) {
-            return response()->json([
-                'message' => 'Undangan tidak ditemukan.',
-            ], 404);
-        }
-
         $validated = $request->validate([
             'template_id' => ['nullable', 'exists:templates,id', 'exists:App\Models\Template,id,status,active'],
             'groom_name' => ['nullable', 'string', 'max:255'],
@@ -94,7 +75,13 @@ class CustomerInvitationController extends Controller
             'music_url' => ['nullable', 'url'],
         ]);
 
-        $invitation->update($validated);
+        try {
+            $invitation = $this->invitationService->updateForUser($request->user(), $validated);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Undangan tidak ditemukan.',
+            ], 404);
+        }
 
         return response()->json([
             'invitation' => new InvitationResource($invitation->load('template')),
@@ -106,21 +93,17 @@ class CustomerInvitationController extends Controller
      */
     public function uploadCover(Request $request): JsonResponse
     {
-        $invitation = $request->user()->invitations()->first();
-
-        if (! $invitation) {
-            return response()->json([
-                'message' => 'Undangan tidak ditemukan.',
-            ], 404);
-        }
-
         $validated = $request->validate([
             'cover' => ['required', 'image', 'max:5120'],
         ]);
 
-        $path = $request->file('cover')->store('invitations/covers', 'public');
-        $invitation->cover_image = $path;
-        $invitation->save();
+        try {
+            $path = $this->invitationService->uploadCover($request->user(), $validated['cover']);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Undangan tidak ditemukan.',
+            ], 404);
+        }
 
         return response()->json([
             'message' => 'Cover berhasil diunggah.',
@@ -133,45 +116,22 @@ class CustomerInvitationController extends Controller
      */
     public function uploadGallery(Request $request): JsonResponse
     {
-        $invitation = $request->user()->invitations()->first();
-
-        if (! $invitation) {
-            return response()->json([
-                'message' => 'Undangan tidak ditemukan.',
-            ], 404);
-        }
-
         $validated = $request->validate([
             'gallery' => ['required', 'array'],
             'gallery.*' => ['required', 'image', 'max:5120'],
         ]);
 
-        $paths = [];
-        foreach ($request->file('gallery') as $file) {
-            $paths[] = $file->store('invitations/gallery', 'public');
+        try {
+            $gallery = $this->invitationService->uploadGallery($request->user(), $validated['gallery']);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Undangan tidak ditemukan.',
+            ], 404);
         }
-
-        $gallery = $invitation->gallery ?? [];
-        $invitation->gallery = array_merge($gallery, $paths);
-        $invitation->save();
 
         return response()->json([
             'message' => 'Galeri berhasil diunggah.',
-            'gallery' => $invitation->gallery,
+            'gallery' => $gallery,
         ]);
-    }
-
-    /**
-     * Generate a unique slug from groom and bride names.
-     */
-    protected function generateSlug(string $groomName, string $brideName): string
-    {
-        $base = Str::slug($groomName.'-'.$brideName);
-
-        do {
-            $slug = $base.'-'.Str::random(4);
-        } while (Invitation::where('slug', $slug)->exists());
-
-        return $slug;
     }
 }

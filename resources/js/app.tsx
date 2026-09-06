@@ -1,5 +1,6 @@
 import { createInertiaApp } from '@inertiajs/react'
 import { createRoot } from 'react-dom/client'
+import { ThemeProvider } from '@/components/shared/theme-provider'
 import './../css/app.css'
 
 createInertiaApp({
@@ -8,6 +9,10 @@ createInertiaApp({
     return pages[`./pages/${name}.tsx`]
   },
   setup({ el, App, props }) {
-    createRoot(el).render(<App {...props} />)
+    createRoot(el).render(
+      <ThemeProvider>
+        <App {...props} />
+      </ThemeProvider>
+    )
   },
 })
