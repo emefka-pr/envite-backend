@@ -4,7 +4,15 @@ use App\Http\Controllers\Customer\DashboardController;
 use App\Http\Controllers\Customer\InvitationController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/admin');
+Route::get('/', function () {
+    $user = auth()->user();
+
+    if (! $user) {
+        return redirect()->route('login');
+    }
+
+    return redirect()->route($user->isAdmin() ? 'admin.dashboard' : 'dashboard');
+})->name('home');
 
 Route::middleware(['auth', 'role.customer'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -27,4 +35,5 @@ Route::middleware(['auth', 'role.customer'])->group(function () {
     })->name('auth.ping')->middleware('throttle:ping');
 });
 
+require __DIR__.'/admin.php';
 require __DIR__.'/auth.php';

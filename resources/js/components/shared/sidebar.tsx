@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react'
 import { cn } from '@/lib/utils'
-import { navItems } from '@/lib/navigation'
+import { getNavItems } from '@/lib/navigation'
 import type { InertiaSharedProps } from '@/types'
 
 interface SidebarProps {
@@ -10,6 +10,7 @@ interface SidebarProps {
 export function Sidebar({ currentPath = '/dashboard' }: SidebarProps) {
   const { auth } = usePage<InertiaSharedProps>().props
   const user = auth.user
+  const navItems = getNavItems(user?.role)
 
   return (
     <aside className="hidden md:flex md:flex-col md:w-64 lg:w-72 h-screen bg-card border-r fixed left-0 top-0 z-30">

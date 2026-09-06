@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, usePage } from '@inertiajs/react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { navItems } from '@/lib/navigation'
+import { getNavItems } from '@/lib/navigation'
 import type { InertiaSharedProps } from '@/types'
 
 interface MobileSidebarProps {
@@ -15,6 +15,7 @@ export function MobileSidebar({ open, onClose, currentPath = '/dashboard' }: Mob
   const panelRef = useRef<HTMLDivElement>(null)
   const { auth } = usePage<InertiaSharedProps>().props
   const user = auth.user
+  const navItems = getNavItems(user?.role)
 
   useEffect(() => {
     if (!open) return

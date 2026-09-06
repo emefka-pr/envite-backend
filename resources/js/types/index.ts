@@ -35,6 +35,60 @@ export const invitationMetricsSchema = z.object({
 
 export type InvitationMetrics = z.infer<typeof invitationMetricsSchema>
 
+export const adminMetricsSchema = z.object({
+  total_customers: z.number(),
+  total_invitations: z.number(),
+  published_invitations: z.number(),
+  pending_orders: z.number(),
+  total_revenue: z.number(),
+})
+
+export type AdminMetrics = z.infer<typeof adminMetricsSchema>
+
+export interface TemplateRow {
+  id: number
+  name: string
+  slug: string
+  component_slug: string
+  preview_url?: string | null
+  category?: string | null
+  is_premium: boolean
+  price?: string | null
+  status: 'active' | 'inactive'
+  thumbnail?: string | null
+}
+
+export interface AdminInvitationRow {
+  id: number
+  groom_name: string
+  bride_name: string
+  customer_name?: string | null
+  template_name?: string | null
+  is_published: boolean
+  view_count: number
+  expired_at?: string | null
+}
+
+export interface AdminUserRow {
+  id: number
+  name: string
+  email: string
+  phone?: string | null
+  status: 'active' | 'inactive' | 'suspended'
+  created_at: string
+}
+
+export interface AdminOrderRow {
+  id: number
+  user_name?: string | null
+  template_name?: string | null
+  amount: string
+  status: 'pending' | 'paid' | 'failed' | 'expired'
+  payment_method?: string | null
+  paid_at?: string | null
+  created_at: string
+}
+
 export interface InvitationData {
   groom_name: string
   bride_name: string

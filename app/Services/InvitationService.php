@@ -19,6 +19,23 @@ class InvitationService
         return $this->invitations->findByUser($user);
     }
 
+    public function listForAdmin(?bool $published = null, int $perPage = 10)
+    {
+        return $this->invitations->paginateForAdmin($published, $perPage);
+    }
+
+    public function findForAdmin(int $id): ?Invitation
+    {
+        return $this->invitations->find($id);
+    }
+
+    public function setPublished(Invitation $invitation, bool $published): Invitation
+    {
+        $invitation->update(['is_published' => $published]);
+
+        return $invitation->refresh();
+    }
+
     public function createForUser(User $user, array $data): Invitation
     {
         if ($this->invitations->findByUser($user)) {

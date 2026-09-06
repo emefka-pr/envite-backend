@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Invitation;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
 class InvitationRepository
@@ -16,6 +17,20 @@ class InvitationRepository
     public function findBySlug(string $slug): ?Invitation
     {
         return Invitation::with('template')->where('slug', $slug)->first();
+    }
+
+    public function paginateForAdmin(?bool $published = null, int $perPage = 10): LengthAwarePaginator
+    {
+        return Invitation::query()
+            ->with(['user:id,name', 'template:id,name'])
+            ->when($published !== null, fn ($query) => $query->where('is_published', $published))
+            ->orderByDesc('created_at')
+            ->paginate($perPage);
+    }
+
+    public function find(int $id): ?Invitation
+    {
+        return Invitation::find($id);
     }
 
     public function slugExists(string $slug): bool
