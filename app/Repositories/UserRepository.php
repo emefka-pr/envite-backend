@@ -17,17 +17,26 @@ class UserRepository
         return User::find($id);
     }
 
-    public function paginateCustomers(int $perPage = 10): LengthAwarePaginator
+    public function paginateAll(int $perPage = 10): LengthAwarePaginator
     {
         return User::query()
-            ->where('role', 'customer')
             ->orderByDesc('created_at')
-            ->paginate($perPage, ['id', 'name', 'email', 'phone', 'status', 'created_at']);
+            ->paginate($perPage, ['id', 'name', 'email', 'phone', 'role', 'status', 'created_at']);
     }
 
     public function updateStatus(User $user, string $status): bool
     {
         return $user->update(['status' => $status]);
+    }
+
+    public function update(User $user, array $data): bool
+    {
+        return $user->update($data);
+    }
+
+    public function countAdmins(): int
+    {
+        return User::where('role', 'admin')->count();
     }
 
     public function create(array $data): User

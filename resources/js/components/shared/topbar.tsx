@@ -1,4 +1,4 @@
-import { Menu, LogOut, Moon, Sun } from 'lucide-react'
+import { Menu, LogOut, Moon, Sun, Settings, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { router, usePage } from '@inertiajs/react'
 import {
     DropdownMenu,
@@ -12,10 +12,17 @@ import type { InertiaSharedProps } from '@/types'
 
 interface TopbarProps {
     onMenuClick: () => void
+    onToggleSidebar: () => void
+    sidebarCollapsed: boolean
     title?: string
 }
 
-export function Topbar({ onMenuClick, title = 'Dashboard' }: TopbarProps) {
+export function Topbar({
+    onMenuClick,
+    onToggleSidebar,
+    sidebarCollapsed,
+    title = 'Dashboard',
+}: TopbarProps) {
     const { auth } = usePage<InertiaSharedProps>().props
     const { theme, toggleTheme } = useTheme()
     const user = auth.user
@@ -28,7 +35,7 @@ export function Topbar({ onMenuClick, title = 'Dashboard' }: TopbarProps) {
     }
 
     return (
-        <header className="sticky top-0 z-20 h-16 border-b bg-card/80 backdrop-blur-sm">
+        <header className="sticky top-0 md:top-4 z-20 h-16 border-b md:border bg-card/80 backdrop-blur-sm md:rounded-2xl">
             <div className="flex items-center justify-between h-full px-4 md:px-6">
                 <div className="flex items-center gap-4">
                     <button
@@ -37,6 +44,18 @@ export function Topbar({ onMenuClick, title = 'Dashboard' }: TopbarProps) {
                         aria-label="Open menu"
                     >
                         <Menu className="h-5 w-5" />
+                    </button>
+                    <button
+                        onClick={onToggleSidebar}
+                        className="hidden md:flex h-9 w-9 items-center justify-center rounded-md hover:bg-muted cursor-pointer"
+                        aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                        title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                    >
+                        {sidebarCollapsed ? (
+                            <PanelLeftOpen className="h-5 w-5" />
+                        ) : (
+                            <PanelLeftClose className="h-5 w-5" />
+                        )}
                     </button>
                     <h2 className="text-lg font-semibold">{title}</h2>
                 </div>
@@ -59,6 +78,10 @@ export function Topbar({ onMenuClick, title = 'Dashboard' }: TopbarProps) {
                             <DropdownMenuItem onClick={toggleTheme}>
                                 {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                                 {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => router.visit('/settings')}>
+                                <Settings className="h-4 w-4" />
+                                Settings
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={handleLogout} className="text-destructive hover:bg-destructive/10">
