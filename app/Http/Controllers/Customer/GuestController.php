@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Controllers\Customer;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\StoreGuestRequest;
+use App\Models\Guest;
+use App\Services\GuestService;
+use App\Services\InvitationService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class GuestController extends Controller
+{
+    public function __construct(
+        protected GuestService $guestService,
+        protected InvitationService $invitationService
+    ) {}
+
+    public function index(): Response
+    {
+        $invitation = $this->invitationService->getForUser(auth()->user());
+
+        abort_unless($invitation !== null, 404, 'Invitation not found.');
+
+        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+
+        $guests = $this->guestService->listForUser(auth()->user())
+            ->map(fn (Guest $guest) => [
+                'id' => $guest->id,
+                'name' => $guest->name,
+                'is_attending' => $guest->is_attending,
+                'share_link' => "{$frontendUrl}/{$invitation->slug}?to={$guest->slug_code}",
+            ]);
+
+        return Inertia::render('invitation/guests', [
+            'invitation' => [
+                'slug' => $invitation->slug,
+                'is_published' => $invitation->is_published,
+            ],
+            'guests' => $guests,
+            'frontend_url' => $frontendUrl,
+        ]);
+    }
+
+    public function store(StoreGuestRequest $request): RedirectResponse
+    {
+        $this->guestService->createForUser($request->user(), $request->validated());
+
+        return back()->with('success', 'Guest added successfully.');
+    }
+
+    public function destroy(Guest $guest): RedirectResponse
+    {
+        try {
+            $this->guestService->deleteForUser(auth()->user(), $guest->id);
+        } catch (ValidationException $e) {
+            abort(404, 'Guest not found.');
+        }
+
+        return back()->with('success', 'Guest deleted successfully.');
+    }
+}

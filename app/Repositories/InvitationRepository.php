@@ -61,6 +61,14 @@ class InvitationRepository
         return $invitation;
     }
 
+    public function replaceGallery(Invitation $invitation, array $paths): Invitation
+    {
+        $invitation->gallery = array_values($paths);
+        $invitation->save();
+
+        return $invitation;
+    }
+
     public function generateSlug(string $groomName, string $brideName): string
     {
         $base = Str::slug($groomName.'-'.$brideName);

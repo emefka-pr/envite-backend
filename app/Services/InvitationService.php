@@ -6,6 +6,7 @@ use App\Models\Invitation;
 use App\Models\User;
 use App\Repositories\InvitationRepository;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class InvitationService
@@ -34,6 +35,22 @@ class InvitationService
         $invitation->update(['is_published' => $published]);
 
         return $invitation->refresh();
+    }
+
+    /**
+     * Publish or unpublish the authenticated customer's own invitation.
+     */
+    public function setPublishedForUser(User $user, bool $published): Invitation
+    {
+        $invitation = $this->invitations->findByUser($user);
+
+        if (! $invitation) {
+            throw ValidationException::withMessages([
+                'invitation' => ['Invitation not found.'],
+            ]);
+        }
+
+        return $this->setPublished($invitation, $published);
     }
 
     public function createForUser(User $user, array $data): Invitation
@@ -72,11 +89,61 @@ class InvitationService
             ]);
         }
 
+        // Replace, don't accumulate: drop the previous file from storage.
+        if ($invitation->cover_image) {
+            Storage::disk('public')->delete($invitation->cover_image);
+        }
+
         $path = $file->store('invitations/covers', 'public');
         $invitation->cover_image = $path;
         $invitation->save();
 
         return $path;
+    }
+
+    public function deleteCover(User $user): void
+    {
+        $invitation = $this->invitations->findByUser($user);
+
+        if (! $invitation) {
+            throw ValidationException::withMessages([
+                'invitation' => ['Invitation not found.'],
+            ]);
+        }
+
+        if ($invitation->cover_image) {
+            Storage::disk('public')->delete($invitation->cover_image);
+        }
+
+        $invitation->cover_image = null;
+        $invitation->save();
+    }
+
+    public function deleteGalleryImage(User $user, string $path): void
+    {
+        $invitation = $this->invitations->findByUser($user);
+
+        if (! $invitation) {
+            throw ValidationException::withMessages([
+                'invitation' => ['Invitation not found.'],
+            ]);
+        }
+
+        $gallery = $invitation->gallery ?? [];
+
+        // Only ever delete a path that actually belongs to this invitation.
+        if (! in_array($path, $gallery, true)) {
+            throw ValidationException::withMessages([
+                'gallery' => ['Foto tidak ditemukan pada galeri undangan ini.'],
+            ]);
+        }
+
+        Storage::disk('public')->delete($path);
+
+        $this->invitations->replaceGallery(
+            $invitation,
+            array_values(array_filter($gallery, fn ($item) => $item !== $path))
+        );
     }
 
     public function uploadGallery(User $user, array $files): array

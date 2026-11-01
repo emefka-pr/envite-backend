@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\SetInvitationPublishRequest;
 use App\Http\Requests\Customer\StoreInvitationRequest;
 use App\Http\Requests\Customer\UpdateInvitationRequest;
 use App\Http\Requests\Customer\UploadCoverRequest;
@@ -10,6 +11,7 @@ use App\Http\Requests\Customer\UploadGalleryRequest;
 use App\Repositories\TemplateRepository;
 use App\Services\InvitationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,9 +57,19 @@ class InvitationController extends Controller
                 'location_map_url' => $invitation->location_map_url,
                 'story' => $invitation->story,
                 'music_url' => $invitation->music_url,
+                'gift_accounts' => $invitation->gift_accounts ?? [],
+                'gift_address' => $invitation->gift_address,
                 'cover_image' => $invitation->cover_image,
                 'gallery' => $invitation->gallery ?? [],
+                'is_published' => $invitation->is_published,
+                'expired_at' => $invitation->expired_at?->format('Y-m-d'),
+                'template' => $invitation->template ? [
+                    'id' => $invitation->template->id,
+                    'name' => $invitation->template->name,
+                    'thumbnail' => $invitation->template->thumbnail,
+                ] : null,
             ],
+            'templates' => $this->templateRepository->getActive(),
         ]);
     }
 
@@ -66,6 +78,19 @@ class InvitationController extends Controller
         $this->invitationService->updateForUser($request->user(), $request->validated());
 
         return back()->with('success', 'Invitation updated successfully.');
+    }
+
+    public function setPublish(SetInvitationPublishRequest $request): RedirectResponse
+    {
+        $invitation = $this->invitationService->setPublishedForUser(
+            $request->user(),
+            $request->boolean('is_published')
+        );
+
+        return back()->with(
+            'success',
+            $invitation->is_published ? 'Invitation published.' : 'Invitation unpublished.'
+        );
     }
 
     public function uploadCover(UploadCoverRequest $request): RedirectResponse
@@ -80,5 +105,23 @@ class InvitationController extends Controller
         $this->invitationService->uploadGallery($request->user(), $request->file('gallery'));
 
         return back()->with('success', 'Gallery uploaded successfully.');
+    }
+
+    public function deleteCover(): RedirectResponse
+    {
+        $this->invitationService->deleteCover(request()->user());
+
+        return back()->with('success', 'Cover removed.');
+    }
+
+    public function destroyGallery(string $path): RedirectResponse
+    {
+        try {
+            $this->invitationService->deleteGalleryImage(request()->user(), $path);
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors());
+        }
+
+        return back()->with('success', 'Photo removed.');
     }
 }

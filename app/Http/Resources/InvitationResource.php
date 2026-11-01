@@ -29,6 +29,8 @@ class InvitationResource extends JsonResource
             'gallery' => $this->gallery,
             'story' => $this->story,
             'music_url' => $this->music_url,
+            'gift_accounts' => $this->gift_accounts ?? [],
+            'gift_address' => $this->gift_address,
             'template' => $this->whenLoaded('template', fn () => [
                 'slug' => $this->template->slug,
                 'component_slug' => $this->template->component_slug,

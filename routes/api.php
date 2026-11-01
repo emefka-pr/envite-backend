@@ -34,8 +34,12 @@ Route::prefix('auth')->group(function () {
 });
 
 Route::prefix('invitations')->group(function () {
-    Route::get('/{slug}', [InvitationPublicController::class, 'show']);
-    Route::get('/{slug}/guest/{code}', [InvitationPublicController::class, 'showGuest']);
+    Route::get('/{slug}', [InvitationPublicController::class, 'show'])
+        ->middleware('throttle:60,1');
+    Route::get('/{slug}/guest/{code}', [InvitationPublicController::class, 'showGuest'])
+        ->middleware('throttle:60,1');
+    Route::get('/{slug}/wishes', [InvitationPublicController::class, 'showWishes'])
+        ->middleware('throttle:60,1');
     Route::post('/{slug}/rsvp', [InvitationPublicController::class, 'storeRsvp'])
         ->middleware('throttle:5,1');
 });
@@ -45,5 +49,8 @@ Route::prefix('customer')->middleware('auth:sanctum')->group(function () {
     Route::post('/invitation', [CustomerInvitationController::class, 'store']);
     Route::put('/invitation', [CustomerInvitationController::class, 'update']);
     Route::post('/invitation/cover', [CustomerInvitationController::class, 'uploadCover']);
+    Route::delete('/invitation/cover', [CustomerInvitationController::class, 'deleteCover']);
     Route::post('/invitation/gallery', [CustomerInvitationController::class, 'uploadGallery']);
+    Route::delete('/invitation/gallery/{path}', [CustomerInvitationController::class, 'destroyGallery'])
+        ->where('path', '.*');
 });

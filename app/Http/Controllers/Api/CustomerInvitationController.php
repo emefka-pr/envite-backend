@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\UpdateInvitationRequest;
 use App\Http\Resources\InvitationResource;
 use App\Services\InvitationService;
 use Illuminate\Http\JsonResponse;
@@ -58,25 +59,10 @@ class CustomerInvitationController extends Controller
     /**
      * Update an invitation owned by the authenticated user.
      */
-    public function update(Request $request): JsonResponse
+    public function update(UpdateInvitationRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'template_id' => ['nullable', 'exists:templates,id', 'exists:App\Models\Template,id,status,active'],
-            'groom_name' => ['nullable', 'string', 'max:255'],
-            'bride_name' => ['nullable', 'string', 'max:255'],
-            'groom_nickname' => ['nullable', 'string', 'max:255'],
-            'bride_nickname' => ['nullable', 'string', 'max:255'],
-            'akad_date' => ['nullable', 'date'],
-            'akad_location' => ['nullable', 'string', 'max:1000'],
-            'resepsi_date' => ['nullable', 'date'],
-            'resepsi_location' => ['nullable', 'string', 'max:1000'],
-            'location_map_url' => ['nullable', 'url'],
-            'story' => ['nullable', 'string'],
-            'music_url' => ['nullable', 'url'],
-        ]);
-
         try {
-            $invitation = $this->invitationService->updateForUser($request->user(), $validated);
+            $invitation = $this->invitationService->updateForUser($request->user(), $request->validated());
         } catch (ValidationException $e) {
             return response()->json([
                 'message' => 'Undangan tidak ditemukan.',
@@ -132,6 +118,42 @@ class CustomerInvitationController extends Controller
         return response()->json([
             'message' => 'Galeri berhasil diunggah.',
             'gallery' => $gallery,
+        ]);
+    }
+
+    /**
+     * Remove the cover image from the invitation.
+     */
+    public function deleteCover(Request $request): JsonResponse
+    {
+        try {
+            $this->invitationService->deleteCover($request->user());
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Undangan tidak ditemukan.',
+            ], 404);
+        }
+
+        return response()->json([
+            'message' => 'Cover berhasil dihapus.',
+        ]);
+    }
+
+    /**
+     * Remove one photo from the invitation gallery.
+     */
+    public function destroyGallery(Request $request, string $path): JsonResponse
+    {
+        try {
+            $this->invitationService->deleteGalleryImage($request->user(), $path);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Foto tidak ditemukan pada galeri undangan ini.',
+            ], 404);
+        }
+
+        return response()->json([
+            'message' => 'Foto berhasil dihapus.',
         ]);
     }
 }

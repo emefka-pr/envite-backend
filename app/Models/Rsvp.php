@@ -11,10 +11,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'guest_id',
     'name',
     'attendance',
+    'guests',
     'message',
 ])]
 class Rsvp extends Model
 {
+    protected function casts(): array
+    {
+        return [
+            'guests' => 'integer',
+        ];
+    }
+
     public function invitation(): BelongsTo
     {
         return $this->belongsTo(Invitation::class);

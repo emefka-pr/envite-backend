@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'gallery',
     'story',
     'music_url',
+    'gift_accounts',
+    'gift_address',
     'is_published',
     'expired_at',
     'view_count',
@@ -34,6 +37,7 @@ class Invitation extends Model
     {
         return [
             'gallery' => 'array',
+            'gift_accounts' => 'array',
             'akad_date' => 'datetime',
             'resepsi_date' => 'datetime',
             'expired_at' => 'date',
@@ -59,5 +63,20 @@ class Invitation extends Model
     public function rsvps(): HasMany
     {
         return $this->hasMany(Rsvp::class);
+    }
+
+    /**
+     * Invitations the public may open: published and not past their expiry date.
+     * The expiry date itself is inclusive, so an invitation remains visible for
+     * the whole day it expires.
+     */
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query
+            ->where('is_published', true)
+            ->where(function (Builder $query) {
+                $query->whereNull('expired_at')
+                    ->orWhereDate('expired_at', '>=', today());
+            });
     }
 }
