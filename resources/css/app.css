@@ -26,6 +26,7 @@
     --color-card-foreground: #0f172a;
     --color-destructive: #dc2626;
     --color-destructive-foreground: #ffffff;
+    --color-link: #1e3a5f;
 
     --radius-sm: 0.25rem;
     --radius-md: 0.5rem;
@@ -51,6 +52,7 @@
     --color-card-foreground: #f8fafc;
     --color-destructive: #ef4444;
     --color-destructive-foreground: #ffffff;
+    --color-link: #7fb0e8;
 }
 
 * {

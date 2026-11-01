@@ -1,5 +1,20 @@
-import { Link } from '@inertiajs/react'
-import { Eye, Heart, Mail, CheckCircle2, XCircle, HelpCircle, Pencil, Plus } from 'lucide-react'
+import { Link, router } from '@inertiajs/react'
+import { useState } from 'react'
+import {
+  Eye,
+  Heart,
+  Mail,
+  CheckCircle2,
+  XCircle,
+  HelpCircle,
+  MessageSquare,
+  Pencil,
+  Plus,
+  Check,
+  Copy,
+  ExternalLink,
+  Users,
+} from 'lucide-react'
 import { DashboardLayout } from '@/layouts/dashboard-layout'
 import { PageHeader } from '@/components/shared/page-header'
 import { StatCard } from '@/features/dashboard/stat-card'
@@ -10,6 +25,28 @@ import { invitationMetricsSchema } from '@/types'
 
 export default function DashboardIndex({ metrics }: { metrics?: Record<string, unknown> }) {
   const m = invitationMetricsSchema.parse(metrics)
+  const [copied, setCopied] = useState(false)
+
+  const copyPreviewLink = async () => {
+    const url = m.invitation?.preview_url
+    if (!url) return
+
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      const el = document.createElement('textarea')
+      el.value = url
+      el.style.position = 'fixed'
+      el.style.opacity = '0'
+      document.body.appendChild(el)
+      el.select()
+      document.execCommand('copy')
+      document.body.removeChild(el)
+    }
+
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
+  }
 
   if (!m.has_invitation || !m.invitation) {
     return (
@@ -45,12 +82,42 @@ export default function DashboardIndex({ metrics }: { metrics?: Record<string, u
         title="Dashboard"
         description="Monitor your invitation, guests, and RSVPs."
         actions={
-          <Link href="/invitation/edit">
-            <Button variant="outline">
-              <Pencil className="h-4 w-4" />
-              Edit Invitation
+          <div className="flex items-center gap-2">
+            <Button
+              variant={inv.is_published ? 'outline' : 'default'}
+              onClick={() =>
+                router.put(
+                  '/invitation/publish',
+                  { is_published: !inv.is_published },
+                  { preserveScroll: true }
+                )
+              }
+            >
+              {inv.is_published ? (
+                <>
+                  <XCircle className="h-4 w-4" />
+                  Unpublish
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="h-4 w-4" />
+                  Publish Invitation
+                </>
+              )}
             </Button>
-          </Link>
+            <Link href="/invitation/rsvps">
+              <Button variant="outline">
+                <MessageSquare className="h-4 w-4" />
+                Lihat RSVP
+              </Button>
+            </Link>
+            <Link href="/invitation/edit">
+              <Button variant="outline">
+                <Pencil className="h-4 w-4" />
+                Edit Invitation
+              </Button>
+            </Link>
+          </div>
         }
       />
 
@@ -74,10 +141,57 @@ export default function DashboardIndex({ metrics }: { metrics?: Record<string, u
           </div>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Template: <span className="font-medium text-foreground">{inv.template_name ?? '—'}</span>
-            {' · '}
-            Public link: <span className="font-mono text-xs">/api/invitations/{inv.slug}</span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <span>
+              Template: <span className="font-medium text-foreground">{inv.template_name ?? '—'}</span>
+            </span>
+            <span aria-hidden>·</span>
+            <span className="flex min-w-0 items-center gap-2">
+              Link undangan:{' '}
+              {inv.preview_url ? (
+                <span className="truncate font-mono text-xs text-foreground">{inv.preview_url}</span>
+              ) : (
+                <span className="text-xs">belum ada — tambahkan tamu dulu</span>
+              )}
+            </span>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {inv.preview_url ? (
+              <>
+                <Button type="button" variant="outline" size="sm" onClick={copyPreviewLink}>
+                  {copied ? (
+                    <>
+                      <Check className="h-4 w-4" />
+                      Tersalin
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" />
+                      Salin Link
+                    </>
+                  )}
+                </Button>
+                <a href={inv.preview_url} target="_blank" rel="noreferrer">
+                  <Button type="button" variant="outline" size="sm">
+                    <ExternalLink className="h-4 w-4" />
+                    Buka Undangan
+                  </Button>
+                </a>
+              </>
+            ) : (
+              <Link href="/invitation/guests">
+                <Button type="button" variant="outline" size="sm">
+                  <Users className="h-4 w-4" />
+                  Tambah Tamu
+                </Button>
+              </Link>
+            )}
+          </div>
+
+          <p className="mt-3 text-xs text-muted-foreground">
+            Undangan bersifat privat: hanya bisa dibuka lewat link tamu (setiap tamu punya kode
+            unik). Buat link per tamu di halaman Tamu.
           </p>
         </CardContent>
       </Card>
@@ -85,9 +199,13 @@ export default function DashboardIndex({ metrics }: { metrics?: Record<string, u
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard icon={Eye} label="Total Views" value={String(m.view_count)} description="Public page visits" />
         <StatCard icon={Heart} label="Total RSVPs" value={String(m.rsvp_count)} description="All responses" />
-        <StatCard icon={CheckCircle2} label="Attending" value={String(m.attending_count)} description="Confirmed hadir" />
+        <StatCard icon={CheckCircle2} label="Attending" value={String(m.attending_count)} description={`${m.attending_guests ?? 0} guests in total`} />
         <StatCard icon={HelpCircle} label="Unsure" value={String(m.unsure_count)} description={`${m.declined_count} declined`} />
       </div>
+
+      {!!inv.guest_count && (
+        <p className="text-xs text-muted-foreground">{inv.guest_count} tamu diundang.</p>
+      )}
     </DashboardLayout>
   )
 }

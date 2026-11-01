@@ -12,7 +12,12 @@ export interface User {
 export interface TemplateOption {
   id: number
   name: string
+  slug: string
+  category?: string | null
   is_premium: boolean
+  price?: string | null
+  thumbnail?: string | null
+  preview_url?: string | null
 }
 
 export const invitationMetricsSchema = z.object({
@@ -24,6 +29,10 @@ export const invitationMetricsSchema = z.object({
       bride_name: z.string(),
       template_name: z.string().nullable(),
       is_published: z.boolean(),
+      expired_at: z.string().nullable().optional(),
+      preview_url: z.string().nullable().optional(),
+      guest_count: z.number().optional(),
+      has_guest: z.boolean().optional(),
     })
     .nullable(),
   view_count: z.number(),
@@ -31,6 +40,7 @@ export const invitationMetricsSchema = z.object({
   attending_count: z.number(),
   declined_count: z.number(),
   unsure_count: z.number(),
+  attending_guests: z.number().optional(),
 })
 
 export type InvitationMetrics = z.infer<typeof invitationMetricsSchema>
@@ -74,6 +84,7 @@ export interface AdminUserRow {
   name: string
   email: string
   phone?: string | null
+  role: 'admin' | 'customer'
   status: 'active' | 'inactive' | 'suspended'
   created_at: string
 }
@@ -89,6 +100,14 @@ export interface AdminOrderRow {
   created_at: string
 }
 
+export interface GiftAccount {
+  type?: 'bank' | 'ewallet'
+  label?: string | null
+  bank_name: string
+  account_number: string
+  account_holder: string
+}
+
 export interface InvitationData {
   groom_name: string
   bride_name: string
@@ -101,8 +120,20 @@ export interface InvitationData {
   location_map_url?: string | null
   story?: string | null
   music_url?: string | null
+  gift_accounts?: GiftAccount[] | null
+  gift_address?: string | null
+  is_published?: boolean
+  expired_at?: string | null
   cover_image?: string | null
   gallery: string[]
+  template?: { id: number; name: string; thumbnail?: string | null } | null
+}
+
+export interface GuestRow {
+  id: number
+  name: string
+  is_attending: boolean | null
+  share_link: string
 }
 
 export interface InertiaSharedProps extends Record<string, unknown> {
@@ -115,4 +146,44 @@ export interface InertiaSharedProps extends Record<string, unknown> {
     warning?: string
     info?: string
   }
+}
+
+export type Attendance = 'hadir' | 'tidak_hadir' | 'ragu'
+
+export interface RsvpRow {
+  id: number
+  name: string
+  guest_name?: string | null
+  attendance: Attendance
+  guests: number | null
+  message: string | null
+  created_at: string
+}
+
+export interface RsvpSummary {
+  total: number
+  hadir: number
+  tidak_hadir: number
+  ragu: number
+  attending_guests: number
+}
+
+export interface PaginationLink {
+  url: string | null
+  label: string
+  active: boolean
+}
+
+export interface AdminInvitationDetail {
+  id: number
+  slug: string
+  groom_name: string
+  bride_name: string
+  customer_name?: string | null
+  customer_email?: string | null
+  template_name?: string | null
+  is_published: boolean
+  view_count: number
+  expired_at?: string | null
+  guests_count: number
 }

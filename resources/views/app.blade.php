@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title inertia>{{ config('app.name', 'Wedding Invitation') }}</title>
+    <title data-inertia>{{ config('app.name', 'Wedding Invitation') }}</title>
     <script>document.documentElement.classList.toggle('dark',localStorage.getItem('theme')==='dark'||(!localStorage.getItem('theme')&&window.matchMedia('(prefers-color-scheme: dark)').matches))</script>
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.tsx'])

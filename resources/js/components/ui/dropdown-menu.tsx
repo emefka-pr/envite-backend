@@ -4,16 +4,21 @@ import {
   useState,
   useRef,
   useEffect,
+  useLayoutEffect,
   forwardRef,
+  type CSSProperties,
   type HTMLAttributes,
   type ButtonHTMLAttributes,
+  type MutableRefObject,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 
 interface DropdownMenuContextType {
   open: boolean
   setOpen: (open: boolean) => void
+  triggerRef: MutableRefObject<HTMLButtonElement | null>
 }
 
 const DropdownMenuContext = createContext<DropdownMenuContextType | null>(null)
@@ -30,8 +35,9 @@ interface DropdownMenuProps {
 
 function DropdownMenu({ children }: DropdownMenuProps) {
   const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
   return (
-    <DropdownMenuContext.Provider value={{ open, setOpen }}>
+    <DropdownMenuContext.Provider value={{ open, setOpen, triggerRef }}>
       {children}
     </DropdownMenuContext.Provider>
   )
@@ -43,10 +49,14 @@ interface DropdownMenuTriggerProps extends ButtonHTMLAttributes<HTMLButtonElemen
 
 const DropdownMenuTrigger = forwardRef<HTMLButtonElement, DropdownMenuTriggerProps>(
   ({ className, children, ...props }, ref) => {
-    const { setOpen } = useDropdownMenu()
+    const { setOpen, triggerRef } = useDropdownMenu()
     return (
       <button
-        ref={ref}
+        ref={(node) => {
+          triggerRef.current = node
+          if (typeof ref === 'function') ref(node)
+          else if (ref) ref.current = node
+        }}
         type="button"
         onClick={(e) => {
           e.stopPropagation()
@@ -64,17 +74,21 @@ DropdownMenuTrigger.displayName = 'DropdownMenuTrigger'
 
 interface DropdownMenuContentProps extends HTMLAttributes<HTMLDivElement> {
   align?: 'start' | 'end'
+  /** Render the menu in a portal on document.body with fixed positioning (escapes overflow containers). */
+  portal?: boolean
 }
 
 const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuContentProps>(
-  ({ className, align = 'end', children, ...props }, ref) => {
-    const { open, setOpen } = useDropdownMenu()
+  ({ className, align = 'end', portal = false, children, style, ...props }, ref) => {
+    const { open, setOpen, triggerRef } = useDropdownMenu()
     const contentRef = useRef<HTMLDivElement>(null)
+    const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
 
     useEffect(() => {
       if (!open) return
 
       const handleClickOutside = (e: MouseEvent) => {
+        if (triggerRef.current && triggerRef.current.contains(e.target as Node)) return
         if (contentRef.current && !contentRef.current.contains(e.target as Node)) {
           setOpen(false)
         }
@@ -90,20 +104,63 @@ const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuContentProps>
         document.removeEventListener('mousedown', handleClickOutside)
         document.removeEventListener('keydown', handleEscape)
       }
-    }, [open, setOpen])
+    }, [open, setOpen, triggerRef])
+
+    useLayoutEffect(() => {
+      if (!open || !portal) return
+
+      const update = () => {
+        const trigger = triggerRef.current
+        const content = contentRef.current
+        if (!trigger || !content) return
+
+        const rect = trigger.getBoundingClientRect()
+        const menuWidth = content.offsetWidth
+        const menuHeight = content.offsetHeight
+        const gap = 8
+
+        let top = rect.bottom + gap
+        if (top + menuHeight > window.innerHeight - gap) {
+          top = Math.max(gap, rect.top - gap - menuHeight)
+        }
+
+        let left = align === 'end' ? rect.right - menuWidth : rect.left
+        left = Math.max(gap, Math.min(left, window.innerWidth - menuWidth - gap))
+
+        setPosition({ top, left })
+      }
+
+      update()
+      window.addEventListener('scroll', update, true)
+      window.addEventListener('resize', update)
+      return () => {
+        window.removeEventListener('scroll', update, true)
+        window.removeEventListener('resize', update)
+      }
+    }, [open, portal, align, triggerRef])
 
     if (!open) return null
 
-    return (
+    const portalStyle: CSSProperties | undefined = portal
+      ? {
+          top: position?.top ?? 0,
+          left: position?.left ?? 0,
+          visibility: position ? 'visible' : 'hidden',
+        }
+      : undefined
+
+    const content = (
       <div
         ref={(node) => {
           contentRef.current = node
           if (typeof ref === 'function') ref(node)
           else if (ref) ref.current = node
         }}
+        style={{ ...portalStyle, ...style }}
         className={cn(
-          'absolute top-full right-0 z-50 mt-2 min-w-[14rem] rounded-xl border bg-card p-1 shadow-lg animate-in fade-in zoom-in-95',
-          align === 'start' && 'left-0 right-auto',
+          'z-50 min-w-[14rem] rounded-xl border bg-card p-1 shadow-lg animate-in fade-in zoom-in-95',
+          portal ? 'fixed' : 'absolute top-full right-0 mt-2',
+          !portal && align === 'start' && 'left-0 right-auto',
           className
         )}
         {...props}
@@ -111,6 +168,9 @@ const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuContentProps>
         {children}
       </div>
     )
+
+    if (portal) return createPortal(content, document.body)
+    return content
   }
 )
 DropdownMenuContent.displayName = 'DropdownMenuContent'

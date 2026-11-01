@@ -4,7 +4,9 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite",
+        "dev": "concurrently -k -n VITE,PHP -c cyan,green \"npm:dev:vite\" \"npm:dev:php\"",
+        "dev:vite": "vite",
+        "dev:php": "php artisan serve",
         "lint": "eslint resources/js"
     },
     "devDependencies": {
@@ -29,7 +31,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
-        "@inertiajs/react": "^2.2.0",
+        "@inertiajs/react": "^3.7.0",
         "@radix-ui/react-slot": "^1.2.4",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
