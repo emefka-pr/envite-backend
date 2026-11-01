@@ -36,7 +36,9 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'))
+        $home = $user->isAdmin() ? route('admin.dashboard') : route('dashboard');
+
+        return redirect()->intended($home)
             ->with('success', 'Login successful.');
     }
 
