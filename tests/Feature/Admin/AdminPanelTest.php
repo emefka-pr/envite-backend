@@ -6,7 +6,10 @@ use App\Models\Invitation;
 use App\Models\Order;
 use App\Models\Template;
 use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
@@ -29,7 +32,7 @@ class AdminPanelTest extends TestCase
     {
         $admin = $this->makeUser('admin', 'admin@example.com');
 
-        foreach (['/admin', '/admin/templates', '/admin/invitations', '/admin/users', '/admin/orders'] as $url) {
+        foreach (['/admin', '/admin/templates', '/admin/templates/create', '/admin/invitations', '/admin/users', '/admin/orders'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
     }
@@ -125,11 +128,16 @@ class AdminPanelTest extends TestCase
 
         $this->get("/api/invitations/{$invitation->slug}")->assertStatus(404);
 
+        $guest = $invitation->guests()->create([
+            'name' => 'Andi',
+            'slug_code' => 'andi-token',
+        ]);
+
         $this->actingAs($admin)->put("/admin/invitations/{$invitation->id}/publish", [
             'is_published' => true,
         ]);
 
-        $this->get("/api/invitations/{$invitation->slug}")
+        $this->get("/api/invitations/{$invitation->slug}?to={$guest->slug_code}")
             ->assertStatus(200)
             ->assertJsonPath('groom_name', 'Budi');
     }
@@ -147,6 +155,166 @@ class AdminPanelTest extends TestCase
             'id' => $customer->id,
             'status' => 'suspended',
         ]);
+    }
+
+    public function test_admin_can_list_all_users_with_role(): void
+    {
+        $admin = $this->makeUser('admin');
+        $this->makeUser('customer', 'customer@example.com');
+
+        $this->actingAs($admin)->get('/admin/users')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('admin/users')
+                ->has('users.data', 2)
+                ->where('users.data', function ($data) {
+                    $roles = collect($data)->pluck('role')->sort()->values()->all();
+
+                    return $roles === ['admin', 'customer'];
+                }));
+    }
+
+    public function test_admin_can_promote_customer_to_admin(): void
+    {
+        $admin = $this->makeUser('admin');
+        $customer = $this->makeUser('customer', 'customer@example.com');
+
+        $this->actingAs($admin)->put("/admin/users/{$customer->id}", [
+            'name' => $customer->name,
+            'email' => $customer->email,
+            'phone' => $customer->phone,
+            'role' => 'admin',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $customer->id,
+            'role' => 'admin',
+        ]);
+    }
+
+    public function test_admin_can_update_user_profile(): void
+    {
+        $admin = $this->makeUser('admin');
+        $customer = $this->makeUser('customer', 'customer@example.com');
+
+        $this->actingAs($admin)->put("/admin/users/{$customer->id}", [
+            'name' => 'Updated Name',
+            'email' => 'updated@example.com',
+            'phone' => '08987654321',
+            'role' => 'customer',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $customer->id,
+            'name' => 'Updated Name',
+            'email' => 'updated@example.com',
+            'phone' => '08987654321',
+            'role' => 'customer',
+        ]);
+    }
+
+    public function test_admin_can_update_user_password(): void
+    {
+        $admin = $this->makeUser('admin');
+        $customer = $this->makeUser('customer', 'customer@example.com');
+
+        $this->actingAs($admin)->put("/admin/users/{$customer->id}", [
+            'name' => $customer->name,
+            'email' => $customer->email,
+            'phone' => $customer->phone,
+            'role' => $customer->role,
+            'password' => 'new-secret-password',
+            'password_confirmation' => 'new-secret-password',
+        ])->assertRedirect();
+
+        $this->assertTrue(Hash::check('new-secret-password', $customer->fresh()->password));
+    }
+
+    public function test_admin_update_without_password_keeps_current_password(): void
+    {
+        $admin = $this->makeUser('admin');
+        $customer = $this->makeUser('customer', 'customer@example.com');
+        $originalHash = $customer->password;
+
+        $this->actingAs($admin)->put("/admin/users/{$customer->id}", [
+            'name' => $customer->name,
+            'email' => $customer->email,
+            'phone' => $customer->phone,
+            'role' => $customer->role,
+        ])->assertRedirect();
+
+        $this->assertSame($originalHash, $customer->fresh()->password);
+    }
+
+    public function test_admin_update_rejects_mismatched_password(): void
+    {
+        $admin = $this->makeUser('admin');
+        $customer = $this->makeUser('customer', 'customer@example.com');
+
+        $this->actingAs($admin)->put("/admin/users/{$customer->id}", [
+            'name' => $customer->name,
+            'email' => $customer->email,
+            'phone' => $customer->phone,
+            'role' => $customer->role,
+            'password' => 'new-secret-password',
+            'password_confirmation' => 'different-password',
+        ])->assertSessionHasErrors('password');
+    }
+
+    public function test_admin_cannot_change_own_role(): void
+    {
+        $admin = $this->makeUser('admin');
+
+        $this->actingAs($admin)->put("/admin/users/{$admin->id}", [
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'phone' => $admin->phone,
+            'role' => 'customer',
+        ])->assertSessionHasErrors('role');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $admin->id,
+            'role' => 'admin',
+        ]);
+    }
+
+    public function test_admin_cannot_suspend_self(): void
+    {
+        $admin = $this->makeUser('admin');
+
+        $this->actingAs($admin)->put("/admin/users/{$admin->id}/status", [
+            'status' => 'suspended',
+        ])->assertSessionHasErrors('status');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $admin->id,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_last_admin_cannot_be_suspended(): void
+    {
+        $admin = $this->makeUser('admin');
+        $actor = new User(['name' => 'Other Admin']);
+
+        $this->expectException(ValidationException::class);
+
+        app(UserService::class)->setStatus($admin, 'suspended', $actor);
+    }
+
+    public function test_last_admin_cannot_be_demoted(): void
+    {
+        $admin = $this->makeUser('admin');
+        $actor = new User(['name' => 'Other Admin']);
+
+        $this->expectException(ValidationException::class);
+
+        app(UserService::class)->update($admin, [
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'phone' => $admin->phone,
+            'role' => 'customer',
+        ], $actor);
     }
 
     public function test_admin_can_list_orders_with_filter(): void
@@ -170,6 +338,60 @@ class AdminPanelTest extends TestCase
                 ->component('admin/orders')
                 ->where('filter', 'paid')
                 ->where('orders.data.0.status', 'paid'));
+    }
+
+    public function test_admin_can_view_invitation_detail_with_rsvps(): void
+    {
+        $admin = $this->makeUser('admin');
+        $customer = $this->makeUser('customer', 'customer@example.com');
+        $invitation = $this->makeInvitationFor($customer, ['is_published' => true]);
+
+        $invitation->rsvps()->create([
+            'name' => 'Andi',
+            'attendance' => 'hadir',
+            'guests' => 2,
+            'message' => 'Selamat menempuh hidup baru.',
+        ]);
+
+        $this->actingAs($admin)
+            ->get("/admin/invitations/{$invitation->id}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('admin/invitations/show')
+                ->where('invitation.id', $invitation->id)
+                ->where('invitation.customer_name', $customer->name)
+                ->where('summary.hadir', 1)
+                ->where('summary.attending_guests', 2)
+                ->has('rsvps.data', 1)
+                ->where('rsvps.data.0.name', 'Andi'));
+    }
+
+    public function test_admin_can_filter_invitation_rsvps(): void
+    {
+        $admin = $this->makeUser('admin');
+        $customer = $this->makeUser('customer', 'customer@example.com');
+        $invitation = $this->makeInvitationFor($customer);
+
+        $invitation->rsvps()->create(['name' => 'Andi', 'attendance' => 'hadir']);
+        $invitation->rsvps()->create(['name' => 'Budi', 'attendance' => 'tidak_hadir']);
+
+        $this->actingAs($admin)
+            ->get("/admin/invitations/{$invitation->id}?attendance=tidak_hadir")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('filter', 'tidak_hadir')
+                ->has('rsvps.data', 1)
+                ->where('rsvps.data.0.name', 'Budi'));
+    }
+
+    public function test_customer_cannot_view_admin_invitation_detail(): void
+    {
+        $customer = $this->makeUser('customer', 'customer@example.com');
+        $invitation = $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)
+            ->get("/admin/invitations/{$invitation->id}")
+            ->assertForbidden();
     }
 
     public function test_suspended_customer_cannot_login(): void

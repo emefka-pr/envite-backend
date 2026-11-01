@@ -4,7 +4,8 @@ import { PageHeader } from '@/components/shared/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { CheckCircle2, XCircle } from 'lucide-react'
+import { ActionMenu, type ActionMenuItem } from '@/components/shared/action-menu'
+import { CheckCircle2, Eye, XCircle } from 'lucide-react'
 import type { AdminInvitationRow } from '@/types'
 
 interface InvitationsPageProps {
@@ -23,12 +24,18 @@ export default function AdminInvitationsPage({ invitations, filter }: Invitation
     { label: 'Draft', value: '0' },
   ]
 
-  const setPublish = (e: React.MouseEvent, invitation: AdminInvitationRow) => {
-    e.preventDefault()
+  const setPublish = (invitation: AdminInvitationRow) => {
     router.put(`/admin/invitations/${invitation.id}/publish`, {
       is_published: !invitation.is_published,
     })
   }
+
+  const invitationActions = (inv: AdminInvitationRow): ActionMenuItem[] => [
+    { label: 'View details', icon: Eye, onSelect: () => router.get(`/admin/invitations/${inv.id}`) },
+    inv.is_published
+      ? { label: 'Unpublish', icon: XCircle, variant: 'destructive', onSelect: () => setPublish(inv) }
+      : { label: 'Publish', icon: CheckCircle2, onSelect: () => setPublish(inv) },
+  ]
 
   return (
     <DashboardLayout title="Invitations">
@@ -93,13 +100,7 @@ export default function AdminInvitationsPage({ invitations, filter }: Invitation
                     <td className="py-3 pr-4">{inv.view_count}</td>
                     <td className="py-3 pr-4">{inv.expired_at ?? '—'}</td>
                     <td className="py-3">
-                      <Button
-                        variant={inv.is_published ? 'destructive' : 'default'}
-                        size="sm"
-                        onClick={(e) => setPublish(e, inv)}
-                      >
-                        {inv.is_published ? 'Unpublish' : 'Publish'}
-                      </Button>
+                      <ActionMenu items={invitationActions(inv)} />
                     </td>
                   </tr>
                 ))}
