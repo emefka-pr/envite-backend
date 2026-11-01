@@ -35,6 +35,27 @@ class LoginTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_admin_is_redirected_to_admin_dashboard_after_login(): void
+    {
+        User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => 'password',
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
+        $response = $this->post('/login', [
+            'email' => 'admin@example.com',
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticated();
+
+        $this->get(route('admin.dashboard'))->assertOk();
+    }
+
     public function test_login_with_wrong_password_shows_error(): void
     {
         $this->makeUser();
@@ -46,6 +67,23 @@ class LoginTest extends TestCase
 
         $response->assertSessionHasErrors('email');
         $this->assertGuest();
+    }
+
+    public function test_login_is_rate_limited_after_too_many_attempts(): void
+    {
+        $this->makeUser();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', [
+                'email' => 'customer@example.com',
+                'password' => 'wrong-password',
+            ])->assertSessionHasErrors('email');
+        }
+
+        $this->post('/login', [
+            'email' => 'customer@example.com',
+            'password' => 'wrong-password',
+        ])->assertStatus(429);
     }
 
     public function test_login_with_inactive_account_is_rejected_with_clear_message(): void
