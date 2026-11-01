@@ -87,6 +87,157 @@ class CustomerInvitationTest extends TestCase
         ]);
     }
 
+    public function test_update_accepts_youtube_music_url(): void
+    {
+        $user = $this->makeUser();
+        $this->makeInvitationFor($user);
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/customer/invitation', [
+            'music_url' => 'https://youtu.be/dQw4w9WgXcQ',
+        ])->assertStatus(200);
+
+        $this->assertDatabaseHas('invitations', [
+            'user_id' => $user->id,
+            'music_url' => 'https://youtu.be/dQw4w9WgXcQ',
+        ]);
+    }
+
+    public function test_update_accepts_direct_audio_file_music_url(): void
+    {
+        $user = $this->makeUser();
+        $this->makeInvitationFor($user);
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/customer/invitation', [
+            'music_url' => 'https://example.com/music/song.mp3',
+        ])->assertStatus(200);
+    }
+
+    public function test_update_rejects_unsupported_music_url(): void
+    {
+        $user = $this->makeUser();
+        $this->makeInvitationFor($user);
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/customer/invitation', [
+            'music_url' => 'https://open.spotify.com/track/4YwIOEhqg57IX2QasbetBi',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('music_url');
+    }
+
+    public function test_update_saves_gift_accounts_and_address(): void
+    {
+        $user = $this->makeUser();
+        $this->makeInvitationFor($user);
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/customer/invitation', [
+            'gift_accounts' => [
+                [
+                    'type' => 'bank',
+                    'label' => 'Mempelai Pria',
+                    'bank_name' => 'BCA',
+                    'account_number' => '1234567890',
+                    'account_holder' => 'Budi Santoso',
+                ],
+                [
+                    'type' => 'ewallet',
+                    'bank_name' => 'DANA',
+                    'account_number' => '081234567890',
+                    'account_holder' => 'Siti Rahayu',
+                ],
+            ],
+            'gift_address' => 'Jl. Merdeka No. 10, Bandung',
+        ])->assertStatus(200);
+
+        $invitation = Invitation::where('user_id', $user->id)->first();
+
+        $this->assertCount(2, $invitation->gift_accounts);
+        $this->assertSame('DANA', $invitation->gift_accounts[1]['bank_name']);
+        $this->assertSame('Jl. Merdeka No. 10, Bandung', $invitation->gift_address);
+    }
+
+    public function test_update_drops_blank_gift_account_rows(): void
+    {
+        $user = $this->makeUser();
+        $this->makeInvitationFor($user);
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/customer/invitation', [
+            'gift_accounts' => [
+                ['type' => 'bank', 'label' => '', 'bank_name' => '', 'account_number' => '', 'account_holder' => ''],
+                [
+                    'type' => 'bank',
+                    'bank_name' => 'BCA',
+                    'account_number' => '1234567890',
+                    'account_holder' => 'Budi Santoso',
+                ],
+            ],
+        ])->assertStatus(200);
+
+        $invitation = Invitation::where('user_id', $user->id)->first();
+
+        $this->assertCount(1, $invitation->gift_accounts);
+        $this->assertSame('BCA', $invitation->gift_accounts[0]['bank_name']);
+    }
+
+    public function test_update_rejects_invalid_gift_account_type(): void
+    {
+        $user = $this->makeUser();
+        $this->makeInvitationFor($user);
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/customer/invitation', [
+            'gift_accounts' => [
+                [
+                    'type' => 'crypto',
+                    'bank_name' => 'BCA',
+                    'account_number' => '1234567890',
+                    'account_holder' => 'Budi Santoso',
+                ],
+            ],
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('gift_accounts.0.type');
+    }
+
+    public function test_update_rejects_more_than_four_gift_accounts(): void
+    {
+        $user = $this->makeUser();
+        $this->makeInvitationFor($user);
+        Sanctum::actingAs($user);
+
+        $accounts = array_fill(0, 5, [
+            'type' => 'bank',
+            'bank_name' => 'BCA',
+            'account_number' => '1234567890',
+            'account_holder' => 'Budi Santoso',
+        ]);
+
+        $this->putJson('/api/customer/invitation', ['gift_accounts' => $accounts])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('gift_accounts');
+    }
+
+    public function test_update_rejects_gift_account_without_bank_name(): void
+    {
+        $user = $this->makeUser();
+        $this->makeInvitationFor($user);
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/customer/invitation', [
+            'gift_accounts' => [
+                [
+                    'type' => 'bank',
+                    'bank_name' => '',
+                    'account_number' => '1234567890',
+                    'account_holder' => 'Budi Santoso',
+                ],
+            ],
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('gift_accounts.0.bank_name');
+    }
+
     public function test_customer_a_cannot_see_or_edit_customer_b_invitation(): void
     {
         $userA = $this->makeUser('a@example.com');

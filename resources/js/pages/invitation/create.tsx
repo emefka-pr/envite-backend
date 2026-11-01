@@ -1,12 +1,13 @@
 import { useForm } from '@inertiajs/react'
 import { DashboardLayout } from '@/layouts/dashboard-layout'
 import { PageHeader } from '@/components/shared/page-header'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AlertCircle } from 'lucide-react'
+import { TemplateGallery } from '@/features/templates/template-gallery'
 import type { TemplateOption } from '@/types'
 
 interface CreatePageProps {
@@ -32,37 +33,38 @@ export default function InvitationCreatePage({ templates }: CreatePageProps) {
         description="Choose a template and enter the couple's names."
       />
 
-      <Card className="max-w-xl">
-        <CardContent className="p-6">
-          {Object.keys(errors).length > 0 && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>Please fix the errors below.</AlertDescription>
-            </Alert>
-          )}
+      {Object.keys(errors).length > 0 && (
+        <Alert variant="destructive" className="mb-6">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>Please fix the errors below.</AlertDescription>
+        </Alert>
+      )}
 
-          <form onSubmit={submit} className="space-y-4">
-            <div className="space-y-3">
-              <Label htmlFor="template_id">Template</Label>
-              <select
-                id="template_id"
-                value={data.template_id}
-                onChange={(e) => setData('template_id', e.target.value)}
-                disabled={processing}
-                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <option value="">Select a template</option>
-                {templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}{t.is_premium ? ' (Premium)' : ''}
-                  </option>
-                ))}
-              </select>
-              {errors.template_id && (
-                <p className="text-xs text-destructive">{errors.template_id}</p>
-              )}
-            </div>
+      <form onSubmit={submit} className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Choose a Template</CardTitle>
+            <CardDescription>Pick the design for your invitation.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <TemplateGallery
+              templates={templates}
+              value={data.template_id}
+              onSelect={(id) => setData('template_id', id)}
+              disabled={processing}
+            />
+            {errors.template_id && (
+              <p className="text-xs text-destructive">{errors.template_id}</p>
+            )}
+          </CardContent>
+        </Card>
 
+        <Card className="max-w-xl">
+          <CardHeader>
+            <CardTitle>Couple</CardTitle>
+            <CardDescription>The names shown on the invitation.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
             <div className="space-y-3">
               <Label htmlFor="groom_name">Groom Name</Label>
               <Input
@@ -98,9 +100,9 @@ export default function InvitationCreatePage({ templates }: CreatePageProps) {
             <Button type="submit" className="w-full" loading={processing}>
               Create Invitation
             </Button>
-          </form>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </form>
     </DashboardLayout>
   )
 }

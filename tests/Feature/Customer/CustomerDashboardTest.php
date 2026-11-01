@@ -146,6 +146,343 @@ class CustomerDashboardTest extends TestCase
         $this->assertContains('invitations/gallery/old.jpg', $updated->gallery);
     }
 
+    public function test_customer_can_save_youtube_music_url_via_web(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)->put('/invitation', [
+            'music_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('invitations', [
+            'user_id' => $customer->id,
+            'music_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        ]);
+    }
+
+    public function test_customer_cannot_save_unsupported_music_url_via_web(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)->put('/invitation', [
+            'music_url' => 'https://open.spotify.com/track/4YwIOEhqg57IX2QasbetBi',
+        ])->assertSessionHasErrors('music_url');
+    }
+
+    public function test_create_page_exposes_active_templates_with_thumbnail_and_price(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeTemplate([
+            'name' => 'Premium One',
+            'slug' => 'premium-one',
+            'component_slug' => 'premium-one',
+            'thumbnail' => 'template-thumbnails/premium-one.jpg',
+            'preview_url' => 'https://example.com/preview/premium-one',
+            'category' => 'javanese',
+            'is_premium' => true,
+            'price' => 150000,
+        ]);
+        $this->makeTemplate([
+            'name' => 'Hidden One',
+            'slug' => 'hidden-one',
+            'component_slug' => 'hidden-one',
+            'status' => 'inactive',
+        ]);
+
+        $this->actingAs($customer)
+            ->get('/invitation/create')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('invitation/create')
+                ->has('templates', 1)
+                ->where('templates.0.name', 'Premium One')
+                ->where('templates.0.thumbnail', 'template-thumbnails/premium-one.jpg')
+                ->where('templates.0.preview_url', 'https://example.com/preview/premium-one')
+                ->where('templates.0.category', 'javanese')
+                ->where('templates.0.is_premium', true));
+    }
+
+    public function test_edit_page_exposes_current_template_and_active_templates(): void
+    {
+        $customer = $this->makeUser('customer');
+        $template = $this->makeTemplate(['thumbnail' => 'template-thumbnails/classic.jpg']);
+        $this->makeInvitationFor($customer, [], $template);
+
+        $this->actingAs($customer)
+            ->get('/invitation/edit')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('invitation/edit')
+                ->where('invitation.template.id', $template->id)
+                ->where('invitation.template.name', 'Classic Elegant')
+                ->where('invitation.template.thumbnail', 'template-thumbnails/classic.jpg')
+                ->has('templates', 1));
+    }
+
+    public function test_customer_can_publish_and_unpublish_own_invitation(): void
+    {
+        $customer = $this->makeUser('customer');
+        $invitation = $this->makeInvitationFor($customer, ['is_published' => false]);
+
+        $this->actingAs($customer)->put('/invitation/publish', ['is_published' => true])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('invitations', ['id' => $invitation->id, 'is_published' => true]);
+
+        $this->actingAs($customer)->put('/invitation/publish', ['is_published' => false])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('invitations', ['id' => $invitation->id, 'is_published' => false]);
+    }
+
+    public function test_publish_requires_boolean_flag(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)->put('/invitation/publish', [])
+            ->assertSessionHasErrors('is_published');
+    }
+
+    public function test_publish_without_invitation_returns_validation_error(): void
+    {
+        $customer = $this->makeUser('customer');
+
+        $this->actingAs($customer)->put('/invitation/publish', ['is_published' => true])
+            ->assertSessionHasErrors('invitation');
+    }
+
+    public function test_admin_cannot_use_customer_publish_route(): void
+    {
+        $admin = $this->makeUser('admin', 'admin@example.com');
+
+        $this->actingAs($admin)->put('/invitation/publish', ['is_published' => true])
+            ->assertForbidden();
+    }
+
+    public function test_edit_page_exposes_publication_state(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer, [
+            'is_published' => true,
+            'expired_at' => '2026-12-31',
+        ]);
+
+        $this->actingAs($customer)
+            ->get('/invitation/edit')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('invitation/edit')
+                ->where('invitation.is_published', true)
+                ->where('invitation.expired_at', '2026-12-31'));
+    }
+
+    public function test_dashboard_exposes_guest_preview_link(): void
+    {
+        $customer = $this->makeUser('customer');
+        $invitation = $this->makeInvitationFor($customer);
+        $guest = $invitation->guests()->create([
+            'name' => 'Andi',
+            'slug_code' => 'andi-token',
+        ]);
+
+        config(['app.frontend_url' => 'http://localhost:4321']);
+
+        $this->actingAs($customer)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('metrics.invitation.preview_url', "http://localhost:4321/{$invitation->slug}?to={$guest->slug_code}")
+                ->where('metrics.invitation.has_guest', true)
+                ->where('metrics.invitation.guest_count', 1));
+    }
+
+    public function test_dashboard_has_no_preview_link_without_guests(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('metrics.invitation.preview_url', null)
+                ->where('metrics.invitation.has_guest', false));
+    }
+
+    public function test_dashboard_metrics_count_attending_guests(): void
+    {
+        $customer = $this->makeUser('customer');
+        $invitation = $this->makeInvitationFor($customer);
+
+        $invitation->rsvps()->create(['name' => 'A', 'attendance' => 'hadir', 'guests' => 3]);
+        $invitation->rsvps()->create(['name' => 'B', 'attendance' => 'hadir', 'guests' => 2]);
+        $invitation->rsvps()->create(['name' => 'C', 'attendance' => 'hadir', 'guests' => null]);
+        $invitation->rsvps()->create(['name' => 'D', 'attendance' => 'tidak_hadir']);
+
+        $this->actingAs($customer)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('metrics.attending_count', 3)
+                ->where('metrics.attending_guests', 6)
+                ->where('metrics.declined_count', 1));
+    }
+
+    public function test_edit_page_exposes_gift_accounts(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer, [
+            'gift_accounts' => [
+                [
+                    'type' => 'bank',
+                    'bank_name' => 'BCA',
+                    'account_number' => '1234567890',
+                    'account_holder' => 'Budi',
+                ],
+            ],
+            'gift_address' => 'Jl. Merdeka No. 10',
+        ]);
+
+        $this->actingAs($customer)
+            ->get('/invitation/edit')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('invitation/edit')
+                ->where('invitation.gift_accounts.0.bank_name', 'BCA')
+                ->where('invitation.gift_address', 'Jl. Merdeka No. 10'));
+    }
+
+    public function test_customer_can_save_gift_accounts_via_web(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)->put('/invitation', [
+            'gift_accounts' => [
+                [
+                    'type' => 'ewallet',
+                    'label' => 'Mempelai Wanita',
+                    'bank_name' => 'DANA',
+                    'account_number' => '081234567890',
+                    'account_holder' => 'Siti',
+                ],
+            ],
+            'gift_address' => 'Jl. Merdeka No. 10',
+        ])->assertRedirect();
+
+        $invitation = Invitation::where('user_id', $customer->id)->first();
+
+        $this->assertCount(1, $invitation->gift_accounts);
+        $this->assertSame('ewallet', $invitation->gift_accounts[0]['type']);
+        $this->assertSame('Jl. Merdeka No. 10', $invitation->gift_address);
+    }
+
+    public function test_customer_gets_nested_gift_account_errors_via_web(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)->put('/invitation', [
+            'gift_accounts' => [
+                [
+                    'type' => 'bank',
+                    'bank_name' => '',
+                    'account_number' => '1234567890',
+                    'account_holder' => 'Budi',
+                ],
+            ],
+        ])->assertSessionHasErrors('gift_accounts.0.bank_name');
+    }
+
+    public function test_customer_can_change_template_via_web(): void
+    {
+        $customer = $this->makeUser('customer');
+        $current = $this->makeTemplate();
+        $next = $this->makeTemplate([
+            'name' => 'Javanese Elegant',
+            'slug' => 'javanese-elegant',
+            'component_slug' => 'javanese-elegant',
+        ]);
+        $this->makeInvitationFor($customer, [], $current);
+
+        $this->actingAs($customer)->put('/invitation', [
+            'template_id' => $next->id,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('invitations', [
+            'user_id' => $customer->id,
+            'template_id' => $next->id,
+        ]);
+    }
+
+    public function test_customer_cannot_change_to_inactive_template_via_web(): void
+    {
+        $customer = $this->makeUser('customer');
+        $current = $this->makeTemplate();
+        $inactive = $this->makeTemplate([
+            'name' => 'Retired',
+            'slug' => 'retired',
+            'component_slug' => 'retired',
+            'status' => 'inactive',
+        ]);
+        $this->makeInvitationFor($customer, [], $current);
+
+        $this->actingAs($customer)->put('/invitation', [
+            'template_id' => $inactive->id,
+        ])->assertSessionHasErrors('template_id');
+
+        $this->assertDatabaseHas('invitations', [
+            'user_id' => $customer->id,
+            'template_id' => $current->id,
+        ]);
+    }
+
+    public function test_edit_page_returns_dates_in_datetime_local_format(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer, [
+            'akad_date' => '2026-11-11 10:00:00',
+            'resepsi_date' => '2026-11-12 19:30:00',
+        ]);
+
+        $this->actingAs($customer)
+            ->get('/invitation/edit')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('invitation/edit')
+                ->where('invitation.akad_date', '2026-11-11T10:00')
+                ->where('invitation.resepsi_date', '2026-11-12T19:30'));
+    }
+
+    public function test_customer_can_save_event_dates_without_timezone_shift(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)->put('/invitation', [
+            'akad_date' => '2026-11-11T10:00',
+            'resepsi_date' => '2026-11-12T19:30',
+        ])->assertRedirect();
+
+        $invitation = Invitation::where('user_id', $customer->id)->first();
+
+        $this->assertSame('2026-11-11 10:00:00', $invitation->akad_date->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-12 19:30:00', $invitation->resepsi_date->format('Y-m-d H:i:s'));
+    }
+
+    public function test_customer_cannot_save_invalid_event_date_via_web(): void
+    {
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)->put('/invitation', [
+            'akad_date' => 'not-a-date',
+        ])->assertSessionHasErrors('akad_date');
+    }
+
     protected function makeUser(string $role, string $email = 'customer@example.com'): User
     {
         return User::create([
