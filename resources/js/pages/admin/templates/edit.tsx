@@ -4,10 +4,10 @@ import { PageHeader } from '@/components/shared/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AlertCircle } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import type { TemplateRow } from '@/types'
 
 interface EditPageProps {
@@ -44,16 +44,16 @@ export default function AdminTemplateEditPage({ template }: EditPageProps) {
         }
       />
 
-      <Card className="max-w-xl">
+      <Card>
         <CardContent className="p-6">
-          {Object.keys(errors).length > 0 && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>Please fix the errors below.</AlertDescription>
-            </Alert>
-          )}
+          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+            {Object.keys(errors).length > 0 && (
+              <Alert variant="destructive" className="sm:col-span-2">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>Please fix the errors below.</AlertDescription>
+              </Alert>
+            )}
 
-          <form onSubmit={submit} className="space-y-4">
             <div className="space-y-3">
               <Label htmlFor="name">Name</Label>
               <Input
@@ -112,6 +112,21 @@ export default function AdminTemplateEditPage({ template }: EditPageProps) {
             </div>
 
             <div className="space-y-3">
+              <Label htmlFor="status">Status</Label>
+              <Combobox
+                id="status"
+                value={data.status}
+                onChange={(v) => setData('status', v as TemplateRow['status'])}
+                disabled={processing}
+                searchable={false}
+                options={[
+                  { value: 'active', label: 'Active' },
+                  { value: 'inactive', label: 'Inactive' },
+                ]}
+              />
+            </div>
+
+            <div className="space-y-3 sm:col-span-2">
               <Label htmlFor="thumbnail">Thumbnail</Label>
               {template.thumbnail && (
                 <img
@@ -126,7 +141,6 @@ export default function AdminTemplateEditPage({ template }: EditPageProps) {
                 accept="image/*"
                 onChange={(e) => setData('thumbnail', e.target.files?.[0] ?? null)}
                 disabled={processing}
-                className="text-sm file:mr-3 file:border-0 file:bg-muted file:px-3 file:py-2 file:rounded-md file:text-sm file:cursor-pointer"
               />
               {errors.thumbnail && <p className="text-xs text-destructive">{errors.thumbnail}</p>}
             </div>
@@ -158,24 +172,7 @@ export default function AdminTemplateEditPage({ template }: EditPageProps) {
               </div>
             )}
 
-            <div className="space-y-3">
-              <Label htmlFor="status">Status</Label>
-              <select
-                id="status"
-                value={data.status}
-                onChange={(e) => setData('status', e.target.value as TemplateRow['status'])}
-                disabled={processing}
-                className={cn(
-                  'flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50'
-                )}
-              >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </div>
-
-            <Button type="submit" className="w-full" loading={processing}>
+            <Button type="submit" className="w-full sm:col-span-2" loading={processing}>
               Save Changes
             </Button>
           </form>

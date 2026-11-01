@@ -12,8 +12,18 @@ class TemplateRepository
     public function getActive(): Collection
     {
         return Template::where('status', 'active')
+            ->orderBy('is_premium')
             ->orderBy('name')
-            ->get(['id', 'name', 'is_premium']);
+            ->get([
+                'id',
+                'name',
+                'slug',
+                'category',
+                'is_premium',
+                'price',
+                'thumbnail',
+                'preview_url',
+            ]);
     }
 
     public function paginate(int $perPage = 10): LengthAwarePaginator

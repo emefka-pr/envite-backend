@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SetUserStatusRequest;
+use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Services\UserService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -17,12 +18,13 @@ class UserController extends Controller
 
     public function index(): Response
     {
-        $paginator = $this->userService->listCustomers()
+        $paginator = $this->userService->listAll()
             ->through(fn ($user) => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
+                'role' => $user->role,
                 'status' => $user->status,
                 'created_at' => $user->created_at->format('Y-m-d'),
             ]);
@@ -32,14 +34,25 @@ class UserController extends Controller
         ]);
     }
 
+    public function update(UpdateUserRequest $request, int $id): RedirectResponse
+    {
+        $user = $this->userService->find($id);
+
+        abort_unless($user !== null, 404);
+
+        $this->userService->update($user, $request->validated(), $request->user());
+
+        return back()->with('success', 'User updated successfully.');
+    }
+
     public function setStatus(SetUserStatusRequest $request, int $id): RedirectResponse
     {
         $user = $this->userService->find($id);
 
         abort_unless($user !== null, 404);
 
-        $this->userService->setStatus($user, $request->validated('status'));
+        $this->userService->setStatus($user, $request->validated('status'), $request->user());
 
-        return back()->with('success', 'Customer status updated.');
+        return back()->with('success', 'User status updated.');
     }
 }

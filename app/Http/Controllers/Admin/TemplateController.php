@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreTemplateRequest;
 use App\Http\Requests\Admin\UpdateTemplateRequest;
 use App\Services\TemplateService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +22,11 @@ class TemplateController extends Controller
         return Inertia::render('admin/templates', [
             'templates' => $this->templateService->list(),
         ]);
+    }
+
+    public function create(): Response
+    {
+        return Inertia::render('admin/templates/create');
     }
 
     public function store(StoreTemplateRequest $request): RedirectResponse
@@ -78,7 +84,11 @@ class TemplateController extends Controller
 
         abort_unless($template !== null, 404);
 
-        $this->templateService->delete($template);
+        try {
+            $this->templateService->delete($template);
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors());
+        }
 
         return redirect()->route('admin.templates.index')
             ->with('success', 'Template deleted successfully.');
