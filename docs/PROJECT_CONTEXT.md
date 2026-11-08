@@ -1,0 +1,247 @@
+# PROJECT_CONTEXT.md
+
+Deep technical context for the Wedding Invitation backend. Referenced by `AGENTS.md` on demand.
+
+## Architecture Overview
+
+Mini SaaS wedding invitation platform with 3 roles:
+
+- **Public (no login):** open invitation by slug, submit RSVP. Consumed by a separate Astro frontend (REST API only).
+- **Customer (API token):** register/login, manage one invitation, upload media, view incoming RSVPs.
+- **Admin (Inertia/React admin panel):** manage all user accounts (profiles, roles, status), templates, approve invitations, view orders.
+
+## Stack
+
+- PHP 8.3, Laravel 13, MySQL
+- Auth: Laravel session guard for the web app; the only API is the public guest
+  endpoint (no token auth — Sanctum was removed in R4.2).
+- UI: Inertia.js 3 + React 19 + TypeScript + Tailwind CSS 4 + Vite 8.
+
+> **History:** the admin panel used to be Filament. It was removed in commit
+> `8556bb2` and replaced with Inertia pages under `resources/js/pages/admin/`.
+> Do not reintroduce a server-rendered admin framework.
+
+## Setup & Commands
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+# edit .env: DB_CONNECTION=mysql, DB_DATABASE=wedding_invitation_v1, DB_USERNAME=root, DB_PASSWORD=(empty)
+mysql -u root -e "CREATE DATABASE wedding_invitation_v1 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
+
+- Run tests: `php artisan test`
+- Format: `./vendor/bin/pint --dirty`
+- Sanity check routes: `php artisan route:list --path=api`
+
+## Dev Credentials (SEEDER — dev only, never production)
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | `admin@example.com` | `password` |
+| Customer | `customer@example.com` | `password` |
+
+Admin panel login: `http://localhost:8000/admin` — only users with `role = admin` can access (via `User::canAccessPanel(Panel $panel)`).
+
+## API Endpoints
+
+### Auth
+
+| Method | Endpoint | Auth |
+|--------|----------|------|
+| POST | `/api/auth/register` | none |
+| POST | `/api/auth/login` | none |
+| POST | `/api/auth/logout` | Bearer |
+| GET | `/api/auth/me` | Bearer |
+
+### Web Auth & Settings
+
+| Method | Endpoint | Auth | Notes |
+|--------|----------|------|-------|
+| GET | `/settings` | `auth` | standalone settings page (admin & customer) |
+| PUT | `/settings/profile` | `auth` | update name/email/phone |
+| PUT | `/settings/password` | `auth` | requires `current_password` + confirmed new password |
+
+- Reachable from the topbar user dropdown (under Dark Mode) and from the **Settings** item in the sidebar (both roles).
+- The form lives directly on the page (`pages/settings/index.tsx`).
+- `SettingsController` → `UserService::updateProfile` / `updatePassword`.
+
+### Public — Invitation (no auth)
+
+| Method | Endpoint | Notes |
+|--------|----------|-------|
+| GET | `/api/invitations/{slug}` | only `is_published = true`, increments `view_count` |
+| GET | `/api/invitations/{slug}/guest/{code}` | guest by `slug_code` |
+| POST | `/api/invitations/{slug}/rsvp` | rate limited `throttle:5,1`; `attendance: hadir\|tidak_hadir\|ragu` |
+
+### Customer Dashboard (`auth:sanctum`)
+
+| Method | Endpoint | Notes |
+|--------|----------|-------|
+| GET | `/api/customer/invitation` | user's invitation (404 if none) |
+| POST | `/api/customer/invitation` | create (`template_id`, `groom_name`, `bride_name`) |
+| PUT | `/api/customer/invitation` | update own invitation |
+| POST | `/api/customer/invitation/cover` | upload cover (image, max 5MB) |
+| POST | `/api/customer/invitation/gallery` | upload gallery `gallery[]` (image, max 5MB each) |
+| DELETE | `/api/customer/invitation/cover` | remove the cover file + column |
+| DELETE | `/api/customer/invitation/gallery/{path}` | remove one gallery photo (must belong to the invitation) |
+
+### RSVP Monitoring (web, Inertia)
+
+| Method | Endpoint | Auth | Notes |
+|--------|----------|------|-------|
+| GET | `/invitation/rsvps` | customer | customer's own RSVPs; `?attendance=hadir\|tidak_hadir\|ragu`; 15/page |
+| GET | `/admin/invitations/{invitation}` | admin | invitation detail + all RSVPs + invited-guest count |
+
+- `RsvpRepository` / `RsvpService` own pagination and the summary shape:
+  `total`, `hadir`, `tidak_hadir`, `ragu`, `attending_guests`.
+- `attending_guests` uses `SUM(COALESCE(guests, 1))`, matching the dashboard rule
+  (an attending RSVP without a count counts as one person).
+- Shared UI: `resources/js/features/rsvp/*` (summary cards + table) and
+  `resources/js/components/shared/pagination.tsx` (Laravel paginator links).
+- The admin invitations list exposes **View details** in its `ActionMenu`.
+
+## Business Rules
+
+- **1 customer = 1 invitation** (enforced in `CustomerInvitationController::store`).
+- Auto slug: `Str::slug("{groom}-{bride}").Str::random(4)`.
+- Ownership enforced at query level (`$request->user()->invitations()->first()`), not just the frontend.
+- Public endpoints only expose `is_published = true` invitations.
+- Uploads validated as `image|max:5120`.
+- **Media replacement deletes the old file** — uploading a new cover removes the
+  previous `invitations/covers/*` file before storing the new one. Covers and
+  individual gallery photos can be deleted from `/invitation/edit` (web) or via
+  the `DELETE /api/customer/invitation/{cover,gallery/{path}}` endpoints.
+  A gallery path is only deleted when it belongs to the caller's invitation.
+- **Templates in use cannot be deleted** — `TemplateService::delete()` throws a
+  validation error when `template->invitations()->exists()`, so the FK constraint
+  never fires and the thumbnail file is preserved.
+- **RSVP works without a guest token** — `guest_id` is optional. A guest opening
+  the invitation without `?to=` can still submit an RSVP; it is stored with
+  `guest_id = null` and does not update any guest row.
+- **The dashboard shares guest links only** — since the public API requires a
+  valid `?to=` token, `metrics.invitation.preview_url` is built from the first
+  guest's `slug_code` and is `null` when the invitation has no guests yet.
+- **`GET /api/invitations/{slug}/guest/{code}` returns a safe subset** (`id`,
+  `name`, `slug_code`, `is_attending`) — never `invitation_id` or timestamps.
+- **App timezone is `Asia/Jakarta`** (`APP_TIMEZONE`, default in `config/app.php`). Customers type wall-clock time into `DateTimeInput`; it is stored and rendered back unchanged in the dashboard. `InvitationResource` serializes datetimes as UTC (`10:00 WIB` → `03:00Z`), so a browser in WIB renders the original wall time. Changing this timezone reinterprets existing rows — reseed dev data with `migrate:fresh --seed`.
+- **Template selection is free for everyone** — premium templates are not gated by payment yet. `is_premium`/`price` are display-only. There is no checkout flow and `orders` are not created automatically.
+- **Gift data is optional** — `invitations.gift_accounts` is a JSON array (max 4) of `{type: bank|ewallet, label?, bank_name, account_number, account_holder}`, plus `gift_address` (text). Empty rows are dropped in `UpdateInvitationRequest::prepareForValidation()`. Both fields are exposed by `InvitationResource` and rendered by `GiftSection.astro` only when at least one account or an address is present. Account numbers are strings so leading zeros survive.
+- **Customers can publish their own invitation** — `PUT /invitation/publish` (`customer.invitation.publish`, body `is_published: bool`) → `InvitationService::setPublishedForUser()`. Exposed on both the dashboard and `/invitation/edit`. The admin route remains for moderation.
+- **Expiry is enforced** — public endpoints (`show`, `showGuest`, `showWishes`, `storeRsvp`) all query `Invitation::publiclyVisible()`: `is_published = true` **and** `expired_at` null or `>= today`. The expiry date itself is inclusive.
+- **RSVP guest count is persisted** — `rsvps.guests` (unsigned tinyint, nullable) is only filled when `attendance = hadir`; the API validates `1..20`. The dashboard's "Attending" stat sums it (`attending_guests`).
+
+## Coding Conventions & Gotchas (Critical)
+
+### Eloquent models (Laravel 12+ style)
+
+Models use **PHP attributes** instead of properties:
+
+```php
+#[Fillable(['name', 'email', ...])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+```
+
+- Fillable → `#[Fillable([...])]`
+- Hidden → `#[Hidden([...])]`
+- Casts → `protected function casts(): array { return [...]; }` (NOT a `$casts` property)
+
+### API resource wrapping
+
+`JsonResource::withoutWrapping()` is called in `AppServiceProvider::boot()`. API responses are **NOT** wrapped in a `data` key — tests assert top-level fields.
+
+### User model
+
+- Plain `Authenticatable` with `Notifiable`; there is no API token trait.
+
+### UI structure (Inertia)
+
+Pages live in `resources/js/pages/`:
+
+```
+auth/{login,register,forgot-password,reset-password}.tsx
+dashboard/index.tsx
+invitation/{create,edit,guests,rsvps}.tsx
+admin/{dashboard,users,templates,templates/create,templates/edit,
+       invitations,invitations/show,orders}.tsx
+settings/index.tsx
+```
+
+Shared building blocks: `components/ui/*` (primitives), `components/shared/*`
+(ActionMenu, Pagination, PageHeader, Sidebar, Topbar), `features/*`
+(stat-card, gift-accounts-field, rsvp/, templates/).
+
+### UI conventions
+
+- **Table action columns** must use `ActionMenu` from `@/components/shared/action-menu` — never a row of separate buttons. It renders a single "Action" button opening an `Edit`/`Delete`/etc. menu, portal-mounted so it is not clipped by `overflow-x-auto` table wrappers.
+  ```tsx
+  const actions: ActionMenuItem[] = [
+    { label: 'Edit', icon: Pencil, onSelect: () => setEditing(row) },
+    { label: 'Delete', icon: Trash2, variant: 'destructive', onSelect: () => handleDelete(row.id) },
+  ]
+  <td className="py-3"><ActionMenu items={actions} /></td>
+  ```
+  Used in `admin/users.tsx`, `admin/templates.tsx`, `admin/invitations.tsx`.
+
+- **Form fields** use the shared UI components, never raw HTML with hand-copied classes:
+  - Text/email/number/file → `Input` (`@/components/ui/input`).
+  - Date & time → `DateTimeInput` (`@/components/ui/datetime-input`), a thin `Input` wrapper that sets `type="datetime-local"` and `color-scheme` (without it the native calendar icon is invisible in dark mode). Pass `error={errors.field}` and render the message below the field.
+  - Password → `PasswordInput` (`@/components/ui/password-input`).
+  - Dropdown → `Combobox` (`@/components/ui/combobox`), a Select2-style searchable dropdown with a portal-mounted panel, optional search (`searchable`, default `true`), and full keyboard navigation. Pass `options={[{ value, label }]}` and `onChange={(value) => ...}`; set `searchable={false}` for short lists.
+  - All accept an `error?: string` prop that turns the border destructive.
+
+### Auth / middleware
+
+- `bootstrap/app.php`: web routes use the session guard; the `api` group only
+  serves the public guest endpoint. Guests are redirected to `null` for `api/*`
+  so unauthenticated API calls answer 401 JSON instead of a 500.
+- Customer routes use `auth` + `role.customer`; admin routes use `auth` +
+  `role.admin`.
+- CORS in `config/cors.php` allows `APP_URL`, `http://localhost:4321` (Astro dev)
+  and a production placeholder to replace.
+
+## Key Files & Relations
+
+- Models: `User` hasMany `Invitation`/`Order`; `Template` hasMany `Invitation`; `Invitation` belongsTo `User`/`Template`, hasMany `Guest`/`Rsvp`; `Guest` belongsTo `Invitation`, hasOne `Rsvp`; `Rsvp` belongsTo `Invitation`/`Guest`; `Order` belongsTo `User`/`Invitation`/`Template`.
+- Controllers: `app/Http/Controllers/Api/InvitationPublicController` (guest API) plus the `Customer/` and `Admin/` Inertia controllers.
+- Resource: `app/Http/Resources/InvitationResource` (public-safe fields, excludes `user_id`/`id`/`view_count`).
+- Policy: `app/Policies/InvitationPolicy` (`view`/`update`/`delete` allow owner or admin).
+- Admin pages: `resources/js/pages/admin/*` (users, templates, invitations, orders).
+
+## Admin User Management
+
+`/admin/users` lists **all** accounts (`role` = admin or customer), not just customers.
+
+- `PUT /admin/users/{user}` (`admin.users.update`) — update `name`, `email`, `phone`, `role`, and optional `password` (with `password_confirmation`; blank = keep current).
+- `PUT /admin/users/{user}/status` (`admin.users.status`) — update `status`.
+- Guard rails (in `UserService`): an admin cannot change their own role, cannot demote/suspend the last admin, and cannot change their own status. Violations throw `ValidationException` (field-level errors, shown inline).
+- Account deletion is intentionally out of scope.
+
+## Admin Template Management
+
+`/admin/templates` is a list-only page with a **New Template** button; create and edit each live on their own page.
+
+- `GET /admin/templates` (`admin.templates.index`) — table of all templates + ActionMenu (Edit / Delete).
+- `GET /admin/templates/create` (`admin.templates.create`) — standalone create form (`pages/admin/templates/create.tsx`).
+- `POST /admin/templates` (`admin.templates.store`) — create (multipart for `thumbnail`).
+- `GET /admin/templates/{template}/edit` (`admin.templates.edit`) — standalone edit form (`pages/admin/templates/edit.tsx`).
+- `PUT /admin/templates/{template}` (`admin.templates.update`) / `DELETE` (`admin.templates.destroy`).
+- `component_slug` must match the template folder name in the Astro frontend.
+
+## Customer Template Selection
+
+Customers pick a template from a **card gallery**, not a plain dropdown.
+
+- Reusable components: `resources/js/features/templates/template-card.tsx` and `template-gallery.tsx` (grid + empty state, selected card highlighted with a check + ring).
+- `/invitation/create` renders the gallery, then the couple-name form.
+- `/invitation/edit` has a **Template** card showing the active template (thumbnail + name) and a **Change Template** button that reveals the gallery inline; saving sends `template_id` alone via `PUT /invitation`.
+- `TemplateRepository::getActive()` returns `id, name, slug, category, is_premium, price, thumbnail, preview_url` (free templates first), and is passed as `templates` to both pages.
+- Thumbnails are served from `/storage/{path}`; the **Preview** button opens `preview_url` in a new tab (falls back to "Preview belum tersedia." when empty).
+- Template changes are allowed at any time. Switching to an **unpaid premium**
+  template unpublishes the invitation until an order is marked paid (R2).
+

@@ -1,5 +1,10 @@
 # Instruksi Pengerjaan Backend Laravel — Wedding Invitation Platform
 
+> **DOKUMEN HISTORIS.** Ini instruksi awal (Phase 0–6) dan **tidak lagi
+> menggambarkan kondisi kode**. Bagian "Admin Panel (Filament)" sudah tidak
+> berlaku — admin panel kini Inertia + React, dan Sanctum sudah dihapus.
+> Acuan terkini: `docs/OVERVIEW.md` dan `docs/PROJECT_CONTEXT.md`.
+
 Dokumen ini berisi instruksi bertahap untuk agentic coding tool. Kerjakan **PHASE 0** dulu sampai selesai dan bisa dijalankan (`php artisan serve` jalan tanpa error) sebelum lanjut ke phase berikutnya. Setiap phase punya "Definition of Done" — jangan lanjut ke phase berikutnya kalau itu belum terpenuhi.
 
 ---

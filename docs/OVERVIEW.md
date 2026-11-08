@@ -3,10 +3,9 @@
 Ringkasan menyeluruh isi proyek, baik backend maupun frontend, beserta alur prosesnya.
 Dokumen ini menggambarkan **kondisi kode saat ini**.
 
-> **Catatan penting:** `README.md` dan `docs/PROJECT_CONTEXT.md` masih menyebut
-> **Filament** sebagai admin panel. Itu sudah tidak berlaku — Filament telah dihapus
-> (commit `8556bb2 feat: inertia admin panel, remove filament`) dan diganti
-> **Inertia.js + React**. Dokumen ini adalah acuan yang paling akurat.
+> **Catatan:** admin panel tidak lagi memakai Filament (dihapus pada commit
+> `8556bb2`) — sekarang Inertia.js + React. Backend juga tidak lagi memakai
+> Sanctum: satu-satunya API adalah endpoint tamu publik.
 
 ---
 
@@ -47,14 +46,14 @@ Inertia yang di-render server Laravel.
 | Lapisan | Teknologi |
 |---|---|
 | Bahasa / Framework | PHP 8.3 · Laravel 13 |
-| Auth API | Laravel Sanctum 4 (token-based, **bukan** SPA cookie) |
+| Auth API | Tidak ada — satu-satunya API adalah endpoint tamu publik |
 | Auth web | Session guard standar Laravel |
 | UI dashboard | Inertia.js v3 + React 19 + TypeScript + Tailwind CSS v4 + Vite 8 |
 | Database | MySQL (`wedding_invitation_v1`) |
 | Storage | Local disk `public` (`storage/app/public`, diakses via `/storage/...`) |
-| Testing | PHPUnit 12 — **149 test, 651 assertion, semuanya lulus** |
+| Testing | PHPUnit 12 — **162 test, 735 assertion, semuanya lulus** |
 
-Filament **tidak lagi** menjadi dependency (`composer.json` sudah bersih).
+Sanctum dan Filament sudah dihapus dari dependency (`composer.json` bersih).
 
 ### 2.2 Pola arsitektur
 
@@ -627,14 +626,14 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 
 | File | Isi | Catatan |
 |---|---|---|
-| `README.md` | Ringkasan backend | ⚠️ masih menyebut Filament — perlu diperbarui |
-| `docs/PROJECT_CONTEXT.md` | Konteks teknis mendalam | ⚠️ sebagian masih menyebut Filament |
-| `AGENTS.md` | Aturan kerja agent + konvensi UI | Akurat tapi singkat |
-| `TASK.md` | Instruksi awal Phase 0–6 | Historis |
-| `task-feature/*.md` | Spec per fitur (11 file) | Akurat, ditulis sebelum implementasi |
-| `OVERVIEW.md` | **Dokumen ini** — ringkasan menyeluruh | Paling akurat saat ini |
+| `README.md` | Ringkasan backend + cara menjalankan | Akurat |
+| `docs/PROJECT_CONTEXT.md` | Konteks teknis mendalam | Akurat |
+| `AGENTS.md` | Aturan kerja agent + konvensi UI | Akurat |
+| `TASK.md` | Instruksi awal Phase 0–6 | Historis (masih menyebut Filament) |
+| `task-feature/*.md` | Spec per fitur | Akurat, ditulis sebelum implementasi |
+| `docs/OVERVIEW.md` | **Dokumen ini** — ringkasan menyeluruh | Paling akurat saat ini |
 | `wed-inv-frontend/README.md` | Dokumentasi frontend lengkap | Akurat |
-| `wed-inv-frontend/AGENTS.md` | Masih template default Astro | Perlu diisi |
+| `wed-inv-frontend/AGENTS.md` | Aturan kerja agent frontend | Akurat |
 
-> `.gitignore` backend meng-exclude `/AGENTS.md`, `/docs`, dan `/task-feature`, jadi
-> dokumen-dokumen itu **hanya ada secara lokal** dan tidak ikut ter-clone.
+> `.gitignore` sudah tidak meng-exclude `AGENTS.md`, `docs/`, atau `task-feature/`,
+> jadi seluruh dokumen konteks ikut ter-clone.
