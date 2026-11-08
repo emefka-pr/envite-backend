@@ -31,10 +31,13 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
         bride_name: invitation.bride_name ?? '',
         groom_nickname: invitation.groom_nickname ?? '',
         bride_nickname: invitation.bride_nickname ?? '',
+        groom_parents: invitation.groom_parents ?? '',
+        bride_parents: invitation.bride_parents ?? '',
         akad_date: invitation.akad_date ?? '',
         akad_location: invitation.akad_location ?? '',
         resepsi_date: invitation.resepsi_date ?? '',
         resepsi_location: invitation.resepsi_location ?? '',
+        venue_name: invitation.venue_name ?? '',
         location_map_url: invitation.location_map_url ?? '',
         story: invitation.story ?? '',
         music_url: invitation.music_url ?? '',
@@ -310,6 +313,34 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                     disabled={processing}
                                 />
                             </div>
+                            <div className="space-y-3">
+                                <Label htmlFor="groom_parents">Orang Tua Mempelai Pria</Label>
+                                <Input
+                                    id="groom_parents"
+                                    value={data.groom_parents}
+                                    onChange={(e) => setData('groom_parents', e.target.value)}
+                                    placeholder="Putra dari Bapak X & Ibu Y"
+                                    error={errors.groom_parents}
+                                    disabled={processing}
+                                />
+                                {errors.groom_parents && (
+                                    <p className="text-xs text-destructive">{errors.groom_parents}</p>
+                                )}
+                            </div>
+                            <div className="space-y-3">
+                                <Label htmlFor="bride_parents">Orang Tua Mempelai Wanita</Label>
+                                <Input
+                                    id="bride_parents"
+                                    value={data.bride_parents}
+                                    onChange={(e) => setData('bride_parents', e.target.value)}
+                                    placeholder="Putri dari Bapak X & Ibu Y"
+                                    error={errors.bride_parents}
+                                    disabled={processing}
+                                />
+                                {errors.bride_parents && (
+                                    <p className="text-xs text-destructive">{errors.bride_parents}</p>
+                                )}
+                            </div>
                         </div>
                     </CardContent>
                 </Card>
@@ -373,6 +404,17 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                 value={data.location_map_url}
                                 onChange={(e) => setData('location_map_url', e.target.value)}
                                 error={errors.location_map_url}
+                                disabled={processing}
+                            />
+                        </div>
+                        <div className="space-y-3">
+                            <Label htmlFor="venue_name">Nama Gedung / Venue (opsional)</Label>
+                            <Input
+                                id="venue_name"
+                                value={data.venue_name}
+                                onChange={(e) => setData('venue_name', e.target.value)}
+                                placeholder="cth. Gedung Serbaguna Graha"
+                                error={errors.venue_name}
                                 disabled={processing}
                             />
                         </div>

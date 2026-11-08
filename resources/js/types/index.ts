@@ -121,6 +121,9 @@ export interface InvitationData {
   bride_name: string
   groom_nickname?: string | null
   bride_nickname?: string | null
+  groom_parents?: string | null
+  bride_parents?: string | null
+  venue_name?: string | null
   akad_date?: string | null
   akad_location?: string | null
   resepsi_date?: string | null
