@@ -113,15 +113,13 @@ class InvitationMediaTest extends TestCase
         Storage::disk('public')->put('invitations/covers/cover.jpg', 'cover');
         Storage::disk('public')->put('invitations/gallery/one.jpg', 'one');
 
-        $token = $customer->createToken('api')->plainTextToken;
+        $this->actingAs($customer)
+            ->delete('/invitation/cover')
+            ->assertRedirect();
 
-        $this->withHeader('Authorization', "Bearer {$token}")
-            ->deleteJson('/api/customer/invitation/cover')
-            ->assertOk();
-
-        $this->withHeader('Authorization', "Bearer {$token}")
-            ->deleteJson('/api/customer/invitation/gallery/invitations/gallery/one.jpg')
-            ->assertOk();
+        $this->actingAs($customer)
+            ->delete('/invitation/gallery/invitations/gallery/one.jpg')
+            ->assertRedirect();
 
         $this->assertNull($customer->invitations()->first()->cover_image);
         $this->assertSame([], $customer->invitations()->first()->gallery);
