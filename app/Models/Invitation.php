@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'gallery',
     'story',
     'music_url',
+    'timezone',
     'gift_accounts',
     'gift_address',
     'is_published',

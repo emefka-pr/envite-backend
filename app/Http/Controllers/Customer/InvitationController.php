@@ -59,6 +59,7 @@ class InvitationController extends Controller
                 'location_map_url' => $invitation->location_map_url,
                 'story' => $invitation->story,
                 'music_url' => $invitation->music_url,
+                'timezone' => $invitation->timezone ?: config('app.timezone'),
                 'gift_accounts' => $invitation->gift_accounts ?? [],
                 'gift_address' => $invitation->gift_address,
                 'cover_image' => $invitation->cover_image,

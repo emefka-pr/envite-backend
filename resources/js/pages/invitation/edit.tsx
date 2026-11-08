@@ -38,6 +38,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
         location_map_url: invitation.location_map_url ?? '',
         story: invitation.story ?? '',
         music_url: invitation.music_url ?? '',
+        timezone: invitation.timezone ?? 'Asia/Jakarta',
         gift_accounts: invitation.gift_accounts ?? [],
         gift_address: invitation.gift_address ?? '',
     })
@@ -393,6 +394,25 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                 rows={4}
                                 className="flex w-full rounded-md border border-input bg-card px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                             />
+                        </div>
+                        <div className="space-y-3">
+                            <Label htmlFor="timezone">Zona Waktu Acara</Label>
+                            <Combobox
+                                id="timezone"
+                                value={data.timezone}
+                                onChange={(v) => setData('timezone', v)}
+                                disabled={processing}
+                                searchable={false}
+                                options={[
+                                    { value: 'Asia/Jakarta', label: 'WIB — Asia/Jakarta (UTC+7)' },
+                                    { value: 'Asia/Makassar', label: 'WITA — Asia/Makassar (UTC+8)' },
+                                    { value: 'Asia/Jayapura', label: 'WIT — Asia/Jayapura (UTC+9)' },
+                                ]}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Jam pada undangan ditampilkan sesuai zona ini, di perangkat mana pun.
+                            </p>
+                            {errors.timezone && <p className="text-xs text-destructive">{errors.timezone}</p>}
                         </div>
                         <div className="space-y-3">
                             <Label htmlFor="music_url">Music URL</Label>

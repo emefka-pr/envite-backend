@@ -64,6 +64,7 @@ class UpdateInvitationRequest extends FormRequest
             'location_map_url' => ['nullable', 'url'],
             'story' => ['nullable', 'string'],
             'music_url' => ['nullable', 'url', new MusicUrl],
+            'timezone' => ['nullable', 'in:Asia/Jakarta,Asia/Makassar,Asia/Jayapura'],
             'gift_accounts' => ['nullable', 'array', 'max:4'],
             'gift_accounts.*.type' => ['nullable', 'in:bank,ewallet'],
             'gift_accounts.*.label' => ['nullable', 'string', 'max:100'],

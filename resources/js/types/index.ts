@@ -128,6 +128,7 @@ export interface InvitationData {
   location_map_url?: string | null
   story?: string | null
   music_url?: string | null
+  timezone?: string | null
   gift_accounts?: GiftAccount[] | null
   gift_address?: string | null
   is_published?: boolean

@@ -61,7 +61,7 @@ class InvitationTest extends TestCase
         $this->getJson('/api/invitations/budi-siti')->assertStatus(404);
     }
 
-    public function test_show_returns_dates_in_app_timezone(): void
+    public function test_show_returns_dates_with_the_invitation_offset(): void
     {
         $this->createInvitation([
             'akad_date' => '2026-11-11 10:00:00',
@@ -73,10 +73,10 @@ class InvitationTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Carbon is serialized as UTC; 10:00 Asia/Jakarta is 03:00Z. A browser in
-        // WIB renders this back as 10:00, so the wall time the customer typed survives.
-        $this->assertSame('2026-11-11T03:00:00.000000Z', $response->json('akad_date'));
-        $this->assertSame('2026-11-12T12:30:00.000000Z', $response->json('resepsi_date'));
+        // Serialised as ISO 8601 with the invitation's own offset (WIB +07:00),
+        // so any browser can render the exact instant the customer typed.
+        $this->assertSame('2026-11-11T10:00:00+07:00', $response->json('akad_date'));
+        $this->assertSame('2026-11-12T19:30:00+07:00', $response->json('resepsi_date'));
 
         $this->assertSame(
             '2026-11-11 10:00',
