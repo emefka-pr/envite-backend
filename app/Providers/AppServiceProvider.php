@@ -61,5 +61,22 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request) => [
             Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()),
         ]);
+
+        // RSVP: the primary key is the guest token so guests sharing a venue
+        // WiFi / carrier NAT do not block each other; a looser per-IP cap stays
+        // as a bot guard.
+        RateLimiter::for('rsvp', fn (Request $request) => [
+            Limit::perMinute(5)->by('rsvp:token:'.$request->input('to')),
+            Limit::perMinute(60)->by('rsvp:ip:'.$request->ip()),
+        ]);
+
+        // The other public endpoints are still bounded per IP, but a token,
+        // when present, is a better key (one guest cannot starve the others).
+        RateLimiter::for('invitation-public', fn (Request $request) => [
+            Limit::perMinute(60)->by(
+                'inv:'.
+                ($request->query('to') ?: $request->route('slug') ?: $request->ip())
+            ),
+        ]);
     }
 }

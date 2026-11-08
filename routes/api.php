@@ -35,13 +35,13 @@ Route::prefix('auth')->group(function () {
 
 Route::prefix('invitations')->group(function () {
     Route::get('/{slug}', [InvitationPublicController::class, 'show'])
-        ->middleware('throttle:60,1');
+        ->middleware('throttle:invitation-public');
     Route::get('/{slug}/guest/{code}', [InvitationPublicController::class, 'showGuest'])
-        ->middleware('throttle:60,1');
+        ->middleware('throttle:invitation-public');
     Route::get('/{slug}/wishes', [InvitationPublicController::class, 'showWishes'])
-        ->middleware('throttle:60,1');
+        ->middleware('throttle:invitation-public');
     Route::post('/{slug}/rsvp', [InvitationPublicController::class, 'storeRsvp'])
-        ->middleware('throttle:5,1');
+        ->middleware('throttle:rsvp');
 });
 
 Route::prefix('customer')->middleware('auth:sanctum')->group(function () {
