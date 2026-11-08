@@ -199,6 +199,7 @@ class InvitationPublicController extends Controller
         }
 
         $wishes = $invitation->rsvps()
+            ->where('is_hidden', false)
             ->whereNotNull('message')
             ->where('message', '!=', '')
             ->latest()

@@ -81,6 +81,13 @@ export default function InvitationRsvpsPage({ invitation, rsvps, summary, filter
         <RsvpTable
           rsvps={rsvps.data}
           links={rsvps.links}
+          onToggleHidden={(rsvp) =>
+            router.put(
+              `/invitation/rsvps/${rsvp.id}/hidden`,
+              { is_hidden: !rsvp.is_hidden },
+              { preserveScroll: true }
+            )
+          }
           emptyMessage={
             filter !== null
               ? 'Tidak ada RSVP dengan status ini.'

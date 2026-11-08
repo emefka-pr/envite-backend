@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Invitation;
+use App\Models\Rsvp;
 use App\Repositories\RsvpRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
 
 class RsvpService
 {
@@ -21,6 +23,25 @@ class RsvpService
             'rsvps' => $this->rsvps->paginateForInvitation($invitation, $attendance),
             'summary' => $this->rsvps->summaryForInvitation($invitation),
         ];
+    }
+
+    /**
+     * Hide or show one RSVP's message.
+     *
+     * Ownership is enforced by the caller resolving the RSVP through a query
+     * scoped to the invitation (or by admin access).
+     */
+    public function setHidden(Invitation $invitation, int $rsvpId, bool $hidden): Rsvp
+    {
+        $rsvp = $invitation->rsvps()->find($rsvpId);
+
+        if (! $rsvp) {
+            throw ValidationException::withMessages([
+                'rsvp' => ['Ucapan tidak ditemukan pada undangan ini.'],
+            ]);
+        }
+
+        return $this->rsvps->setHidden($rsvp, $hidden);
     }
 
     /**

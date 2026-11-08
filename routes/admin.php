@@ -21,6 +21,8 @@ Route::middleware(['auth', 'role.admin'])->prefix('admin')->name('admin.')->grou
     Route::get('invitations/{invitation}', [InvitationController::class, 'show'])->name('invitations.show');
     Route::put('invitations/{invitation}/publish', [InvitationController::class, 'setPublish'])
         ->name('invitations.publish');
+    Route::put('invitations/{invitation}/rsvps/{rsvp}/hidden', [InvitationController::class, 'toggleWish'])
+        ->name('invitations.rsvps.hidden');
 
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');

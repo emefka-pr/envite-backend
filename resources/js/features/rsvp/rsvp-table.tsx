@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Pagination } from '@/components/shared/pagination'
+import { ActionMenu } from '@/components/shared/action-menu'
+import { Eye, EyeOff } from 'lucide-react'
 import type { Attendance, PaginationLink, RsvpRow } from '@/types'
 
 const attendanceMeta: Record<Attendance, { label: string; variant: 'default' | 'secondary' | 'destructive' }> = {
@@ -15,6 +17,8 @@ interface RsvpTableProps {
   title?: string
   description?: string
   emptyMessage?: string
+  /** When present, each row gets a hide/show action in an ActionMenu. */
+  onToggleHidden?: (rsvp: RsvpRow) => void
 }
 
 export function RsvpTable({
@@ -23,6 +27,7 @@ export function RsvpTable({
   title = 'Daftar RSVP',
   description = 'Konfirmasi kehadiran dan ucapan dari tamu.',
   emptyMessage = 'Belum ada RSVP masuk.',
+  onToggleHidden,
 }: RsvpTableProps) {
   return (
     <Card>
@@ -40,6 +45,7 @@ export function RsvpTable({
                 <th className="pb-3 pr-4 font-medium">Jumlah Tamu</th>
                 <th className="pb-3 pr-4 font-medium">Ucapan</th>
                 <th className="pb-3 pr-4 font-medium">Tanggal</th>
+                {onToggleHidden && <th className="pb-3 font-medium">Action</th>}
               </tr>
             </thead>
             <tbody>
@@ -62,7 +68,22 @@ export function RsvpTable({
                     </td>
                     <td className="max-w-md py-3 pr-4">
                       {rsvp.message ? (
-                        <p className="whitespace-pre-line break-words">{rsvp.message}</p>
+                        <div className="space-y-1">
+                          <p
+                            className={
+                              rsvp.is_hidden
+                                ? 'whitespace-pre-line break-words text-muted-foreground line-through'
+                                : 'whitespace-pre-line break-words'
+                            }
+                          >
+                            {rsvp.message}
+                          </p>
+                          {rsvp.is_hidden && (
+                            <Badge variant="outline" className="text-[10px]">
+                              Disembunyikan
+                            </Badge>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
@@ -70,13 +91,26 @@ export function RsvpTable({
                     <td className="whitespace-nowrap py-3 pr-4 text-muted-foreground">
                       {rsvp.created_at}
                     </td>
+                    {onToggleHidden && (
+                      <td className="py-3">
+                        <ActionMenu
+                          items={[
+                            {
+                              label: rsvp.is_hidden ? 'Tampilkan' : 'Sembunyikan',
+                              icon: rsvp.is_hidden ? Eye : EyeOff,
+                              onSelect: () => onToggleHidden(rsvp),
+                            },
+                          ]}
+                        />
+                      </td>
+                    )}
                   </tr>
                 )
               })}
 
               {rsvps.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-muted-foreground">
+                  <td colSpan={onToggleHidden ? 6 : 5} className="py-8 text-center text-muted-foreground">
                     {emptyMessage}
                   </td>
                 </tr>

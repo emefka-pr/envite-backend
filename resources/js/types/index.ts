@@ -182,6 +182,7 @@ export interface RsvpRow {
   attendance: Attendance
   guests: number | null
   message: string | null
+  is_hidden?: boolean
   created_at: string
 }
 

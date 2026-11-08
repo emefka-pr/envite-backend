@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Invitation;
+use App\Models\Rsvp;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class RsvpRepository
@@ -18,6 +19,17 @@ class RsvpRepository
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
+    }
+
+    /**
+     * Flip the public visibility of one RSVP's message.
+     */
+    public function setHidden(Rsvp $rsvp, bool $hidden): Rsvp
+    {
+        $rsvp->is_hidden = $hidden;
+        $rsvp->save();
+
+        return $rsvp->refresh();
     }
 
     /**

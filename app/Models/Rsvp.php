@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'attendance',
     'guests',
     'message',
+    'is_hidden',
 ])]
 class Rsvp extends Model
 {
@@ -20,6 +21,7 @@ class Rsvp extends Model
     {
         return [
             'guests' => 'integer',
+            'is_hidden' => 'boolean',
         ];
     }
 

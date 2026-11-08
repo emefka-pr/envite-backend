@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Rsvp;
 use App\Services\InvitationService;
 use App\Services\RsvpService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,10 +43,29 @@ class RsvpController extends Controller
                 'attendance' => $rsvp->attendance,
                 'guests' => $rsvp->guests,
                 'message' => $rsvp->message,
+                'is_hidden' => (bool) $rsvp->is_hidden,
                 'created_at' => $rsvp->created_at->format('Y-m-d H:i'),
             ]),
             'summary' => $result['summary'],
             'filter' => $attendance,
         ]);
+    }
+
+    /**
+     * Hide/show one of the customer's own wishes in the public guestbook.
+     */
+    public function toggleHidden(Request $request, int $rsvp): RedirectResponse
+    {
+        $invitation = $this->invitationService->getForUser($request->user());
+
+        abort_unless($invitation !== null, 404, 'Invitation not found.');
+
+        try {
+            $this->rsvpService->setHidden($invitation, $rsvp, $request->boolean('is_hidden'));
+        } catch (ValidationException $e) {
+            abort(404, 'RSVP not found.');
+        }
+
+        return back()->with('success', 'Status ucapan diperbarui.');
     }
 }

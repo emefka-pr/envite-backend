@@ -98,6 +98,13 @@ export default function AdminInvitationDetailPage({
         <RsvpTable
           rsvps={rsvps.data}
           links={rsvps.links}
+          onToggleHidden={(rsvp) =>
+            router.put(
+              `/admin/invitations/${invitation.id}/rsvps/${rsvp.id}/hidden`,
+              { is_hidden: !rsvp.is_hidden },
+              { preserveScroll: true }
+            )
+          }
           description={`RSVP untuk undangan ${invitation.groom_name} & ${invitation.bride_name}.`}
           emptyMessage={
             filter !== null

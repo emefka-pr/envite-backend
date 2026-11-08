@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SetInvitationPublishRequest;
+use App\Http\Requests\Admin\ToggleWishRequest;
 use App\Models\Rsvp;
 use App\Services\InvitationService;
 use App\Services\RsvpService;
@@ -71,11 +72,26 @@ class InvitationController extends Controller
                 'attendance' => $rsvp->attendance,
                 'guests' => $rsvp->guests,
                 'message' => $rsvp->message,
+                'is_hidden' => (bool) $rsvp->is_hidden,
                 'created_at' => $rsvp->created_at->format('Y-m-d H:i'),
             ]),
             'summary' => $result['summary'],
             'filter' => $attendance,
         ]);
+    }
+
+    /**
+     * Hide/show a wish from the admin invitation detail page.
+     */
+    public function toggleWish(ToggleWishRequest $request, int $id, int $rsvp): RedirectResponse
+    {
+        $invitation = $this->invitationService->findForAdmin($id);
+
+        abort_unless($invitation !== null, 404);
+
+        $this->rsvpService->setHidden($invitation, $rsvp, $request->boolean('is_hidden'));
+
+        return back()->with('success', 'Status ucapan diperbarui.');
     }
 
     public function setPublish(SetInvitationPublishRequest $request, int $id): RedirectResponse

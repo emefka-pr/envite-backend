@@ -50,6 +50,8 @@ Route::middleware(['auth', 'role.customer'])->group(function () {
 
     Route::get('invitation/rsvps', [RsvpController::class, 'index'])
         ->name('customer.invitation.rsvps');
+    Route::put('invitation/rsvps/{rsvp}/hidden', [RsvpController::class, 'toggleHidden'])
+        ->name('customer.invitation.rsvps.hidden');
 
     Route::post('auth/ping', function () {
         return response()->noContent();
