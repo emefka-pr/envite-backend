@@ -11,7 +11,8 @@ use Illuminate\Validation\ValidationException;
 class TemplateService
 {
     public function __construct(
-        protected TemplateRepository $templates
+        protected TemplateRepository $templates,
+        protected ImageUploadService $images
     ) {}
 
     public function list(int $perPage = 10)
@@ -71,7 +72,7 @@ class TemplateService
             Storage::disk('public')->delete($template->thumbnail);
         }
 
-        $path = $file->store('template-thumbnails', 'public');
+        $path = $this->images->store($file, 'template-thumbnails', maxWidth: 1200, minWidth: 200);
         $template->thumbnail = $path;
         $template->save();
 

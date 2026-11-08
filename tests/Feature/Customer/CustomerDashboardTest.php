@@ -118,7 +118,7 @@ class CustomerDashboardTest extends TestCase
         $this->makeInvitationFor($customer);
 
         $this->actingAs($customer)->post('/invitation/cover', [
-            'cover' => UploadedFile::fake()->image('cover.jpg', 100, 100),
+            'cover' => UploadedFile::fake()->image('cover.jpg', 1200, 800),
         ])->assertRedirect();
 
         $invitation = Invitation::where('user_id', $customer->id)->first();
@@ -136,8 +136,8 @@ class CustomerDashboardTest extends TestCase
 
         $this->actingAs($customer)->post('/invitation/gallery', [
             'gallery' => [
-                UploadedFile::fake()->image('a.jpg', 100, 100),
-                UploadedFile::fake()->image('b.jpg', 100, 100),
+                UploadedFile::fake()->image('a.jpg', 1000, 800),
+                UploadedFile::fake()->image('b.jpg', 1000, 800),
             ],
         ])->assertRedirect();
 

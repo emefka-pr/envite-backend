@@ -12,6 +12,7 @@ use App\Repositories\UserRepository;
 use App\Services\AuthService;
 use App\Services\DashboardService;
 use App\Services\GuestService;
+use App\Services\ImageUploadService;
 use App\Services\InvitationService;
 use App\Services\OrderService;
 use App\Services\RsvpService;
@@ -21,6 +22,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -42,6 +45,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(DashboardService::class);
         $this->app->singleton(RsvpService::class);
         $this->app->singleton(OrderService::class);
+        $this->app->singleton(ImageUploadService::class, fn () => new ImageUploadService(
+            new ImageManager(
+                new Driver
+            )
+        ));
     }
 
     public function boot(): void

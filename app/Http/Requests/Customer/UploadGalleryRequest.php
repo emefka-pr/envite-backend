@@ -14,7 +14,7 @@ class UploadGalleryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'gallery' => ['required', 'array'],
+            'gallery' => ['required', 'array', 'max:12'],
             'gallery.*' => ['required', 'image', 'max:5120'],
         ];
     }

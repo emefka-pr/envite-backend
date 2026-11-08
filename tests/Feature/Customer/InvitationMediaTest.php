@@ -26,7 +26,7 @@ class InvitationMediaTest extends TestCase
         Storage::disk('public')->put('invitations/covers/old.jpg', 'old');
 
         $this->actingAs($customer)
-            ->post('/invitation/cover', ['cover' => UploadedFile::fake()->image('new.jpg')])
+            ->post('/invitation/cover', ['cover' => UploadedFile::fake()->image('new.jpg', 1200, 800)])
             ->assertRedirect();
 
         $invitation->refresh();

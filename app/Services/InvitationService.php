@@ -11,9 +11,13 @@ use Illuminate\Validation\ValidationException;
 
 class InvitationService
 {
+    /** Whole-invitation gallery limit. */
+    public const MAX_GALLERY = 12;
+
     public function __construct(
         protected InvitationRepository $invitations,
-        protected OrderService $orders
+        protected OrderService $orders,
+        protected ImageUploadService $images
     ) {}
 
     public function getForUser(User $user): ?Invitation
@@ -121,7 +125,7 @@ class InvitationService
             Storage::disk('public')->delete($invitation->cover_image);
         }
 
-        $path = $file->store('invitations/covers', 'public');
+        $path = $this->images->store($file, 'invitations/covers', maxWidth: 1600);
         $invitation->cover_image = $path;
         $invitation->save();
 
@@ -183,9 +187,24 @@ class InvitationService
             ]);
         }
 
+        $gallery = $invitation->gallery ?? [];
+        $remaining = self::MAX_GALLERY - count($gallery);
+
+        if ($remaining <= 0) {
+            throw ValidationException::withMessages([
+                'gallery' => ['Galeri sudah mencapai batas '.self::MAX_GALLERY.' foto.'],
+            ]);
+        }
+
+        if (count($files) > $remaining) {
+            throw ValidationException::withMessages([
+                'gallery' => ["Hanya bisa menambah {$remaining} foto lagi (maksimal ".self::MAX_GALLERY.').'],
+            ]);
+        }
+
         $paths = [];
         foreach ($files as $file) {
-            $paths[] = $file->store('invitations/gallery', 'public');
+            $paths[] = $this->images->store($file, 'invitations/gallery', maxWidth: 1200);
         }
 
         $this->invitations->appendGallery($invitation, $paths);
