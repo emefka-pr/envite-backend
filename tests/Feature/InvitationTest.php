@@ -18,7 +18,7 @@ class InvitationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        RateLimiter::clear('rsvp:127.0.0.1');
+        RateLimiter::clear('rsvp:ip:127.0.0.1');
     }
 
     public function test_show_published_invitation_returns_safe_fields_with_valid_token(): void
@@ -108,7 +108,7 @@ class InvitationTest extends TestCase
         $this->getJson("/api/invitations/budi-siti/wishes?to={$guest->slug_code}")->assertStatus(404);
 
         $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $guest->id,
+            'to' => $guest->slug_code,
             'name' => 'Andi',
             'attendance' => 'hadir',
         ])->assertStatus(404);
@@ -153,7 +153,7 @@ class InvitationTest extends TestCase
         $guest = $this->makeGuest();
 
         $response = $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $guest->id,
+            'to' => $guest->slug_code,
             'name' => 'Andi',
             'attendance' => 'hadir',
             'message' => 'Selamat menempuh hidup baru!',
@@ -180,7 +180,7 @@ class InvitationTest extends TestCase
         $guest = $this->makeGuest();
 
         $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $guest->id,
+            'to' => $guest->slug_code,
             'name' => 'Andi',
             'attendance' => 'hadir',
             'guests' => 3,
@@ -199,7 +199,7 @@ class InvitationTest extends TestCase
         $guest = $this->makeGuest();
 
         $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $guest->id,
+            'to' => $guest->slug_code,
             'name' => 'Andi',
             'attendance' => 'tidak_hadir',
             'guests' => 4,
@@ -218,14 +218,14 @@ class InvitationTest extends TestCase
         $guest = $this->makeGuest();
 
         $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $guest->id,
+            'to' => $guest->slug_code,
             'name' => 'Andi',
             'attendance' => 'hadir',
             'guests' => 0,
         ])->assertStatus(422)->assertJsonValidationErrors('guests');
 
         $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $guest->id,
+            'to' => $guest->slug_code,
             'name' => 'Andi',
             'attendance' => 'hadir',
             'guests' => 21,
@@ -262,13 +262,13 @@ class InvitationTest extends TestCase
         ]);
 
         $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $otherGuest->id,
+            'to' => $otherGuest->slug_code,
             'name' => 'Andi',
             'attendance' => 'hadir',
-        ])->assertStatus(422);
+        ])->assertStatus(404);
     }
 
-    public function test_rsvp_without_guest_id_is_allowed(): void
+    public function test_rsvp_without_a_token_is_rejected(): void
     {
         $this->createInvitation();
 
@@ -276,14 +276,9 @@ class InvitationTest extends TestCase
             'name' => 'Tamu Tanpa Link',
             'attendance' => 'hadir',
             'guests' => 2,
-        ])->assertStatus(201);
+        ])->assertStatus(404);
 
-        $this->assertDatabaseHas('rsvps', [
-            'guest_id' => null,
-            'name' => 'Tamu Tanpa Link',
-            'attendance' => 'hadir',
-            'guests' => 2,
-        ]);
+        $this->assertDatabaseCount('rsvps', 0);
     }
 
     public function test_rsvp_with_invalid_attendance_returns_422(): void
@@ -292,7 +287,7 @@ class InvitationTest extends TestCase
         $guest = $this->makeGuest();
 
         $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $guest->id,
+            'to' => $guest->slug_code,
             'name' => 'Andi',
             'attendance' => 'mungkin',
         ])->assertStatus(422);
@@ -305,17 +300,40 @@ class InvitationTest extends TestCase
 
         for ($i = 0; $i < 5; $i++) {
             $this->postJson('/api/invitations/budi-siti/rsvp', [
-                'guest_id' => $guest->id,
+                'to' => $guest->slug_code,
                 'name' => "Andi {$i}",
                 'attendance' => 'hadir',
-            ])->assertStatus(201);
+            ])->assertSuccessful();
         }
 
         $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $guest->id,
+            'to' => $guest->slug_code,
             'name' => 'Andi',
             'attendance' => 'hadir',
         ])->assertStatus(429);
+    }
+
+    public function test_two_guests_on_the_same_ip_do_not_block_each_other(): void
+    {
+        $this->createInvitation();
+        $first = $this->makeGuest(['name' => 'Andi', 'slug_code' => 'andi-token']);
+        $second = $this->makeGuest(['name' => 'Budi', 'slug_code' => 'budi-token']);
+
+        // Exhaust this IP's budget for the first guest (5/min per token).
+        for ($i = 0; $i < 6; $i++) {
+            $this->postJson('/api/invitations/budi-siti/rsvp', [
+                'to' => $first->slug_code,
+                'name' => 'Andi',
+                'attendance' => 'hadir',
+            ]);
+        }
+
+        // Same IP, different token: still allowed.
+        $this->postJson('/api/invitations/budi-siti/rsvp', [
+            'to' => $second->slug_code,
+            'name' => 'Budi',
+            'attendance' => 'hadir',
+        ])->assertSuccessful();
     }
 
     public function test_show_guest_by_code(): void
@@ -344,7 +362,7 @@ class InvitationTest extends TestCase
         $guest = $this->makeGuest();
 
         $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $guest->id,
+            'to' => $guest->slug_code,
             'name' => 'Andi',
             'attendance' => 'hadir',
             'message' => 'Barakallahu lakuma wa baraka alaikuma.',
@@ -369,7 +387,7 @@ class InvitationTest extends TestCase
         $guest = $this->makeGuest();
 
         $this->postJson('/api/invitations/budi-siti/rsvp', [
-            'guest_id' => $guest->id,
+            'to' => $guest->slug_code,
             'name' => 'Andi',
             'attendance' => 'hadir',
         ])->assertStatus(201);

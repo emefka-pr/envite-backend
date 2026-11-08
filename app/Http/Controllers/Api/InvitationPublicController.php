@@ -40,6 +40,10 @@ class InvitationPublicController extends Controller
 
     /**
      * Store a public RSVP for an invitation.
+     *
+     * The guest is identified by their share token (`to` = `guests.slug_code`),
+     * never by the auto-increment `guest_id`, so a stranger cannot submit an
+     * RSVP on behalf of another guest by guessing ids.
      */
     public function storeRsvp(Request $request, string $slug): JsonResponse
     {
@@ -51,49 +55,54 @@ class InvitationPublicController extends Controller
             return $this->notFound();
         }
 
+        $token = $request->input('to');
+
+        $guest = $invitation->guests()
+            ->where('slug_code', is_string($token) ? $token : '')
+            ->first();
+
+        // Missing, unknown, or foreign token: indistinguishable 404, so the
+        // token space cannot be probed for valid values.
+        if (! $guest) {
+            return response()->json([
+                'message' => 'Tamu tidak ditemukan.',
+            ], 404);
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'attendance' => ['required', 'in:hadir,tidak_hadir,ragu'],
             'guests' => ['nullable', 'integer', 'min:1', 'max:20'],
             'message' => ['nullable', 'string', 'max:1000'],
-            'guest_id' => ['nullable', 'integer'],
         ]);
-
-        $guest = null;
-
-        if (! empty($validated['guest_id'])) {
-            $guest = $invitation->guests()->find($validated['guest_id']);
-
-            if (! $guest) {
-                return response()->json([
-                    'message' => 'Tamu tidak ditemukan.',
-                ], 422);
-            }
-        }
 
         /** @var Rsvp $rsvp */
-        $rsvp = $invitation->rsvps()->create([
-            'guest_id' => $guest?->id,
-            'name' => $validated['name'],
-            'attendance' => $validated['attendance'],
-            // Only meaningful when the guest is actually attending.
-            'guests' => $validated['attendance'] === 'hadir' ? ($validated['guests'] ?? 1) : null,
-            'message' => $validated['message'] ?? null,
+        $rsvp = $invitation->rsvps()->updateOrCreate(
+            ['guest_id' => $guest->id],
+            [
+                'name' => $validated['name'],
+                'attendance' => $validated['attendance'],
+                // Only meaningful when the guest is actually attending.
+                'guests' => $validated['attendance'] === 'hadir' ? ($validated['guests'] ?? 1) : null,
+                'message' => $validated['message'] ?? null,
+            ]
+        );
+
+        $guest->update([
+            'is_attending' => match ($rsvp->attendance) {
+                'hadir' => true,
+                'tidak_hadir' => false,
+                default => null,
+            },
         ]);
 
-        if ($guest) {
-            $guest->update([
-                'is_attending' => match ($rsvp->attendance) {
-                    'hadir' => true,
-                    'tidak_hadir' => false,
-                    default => null,
-                },
-            ]);
-        }
-
+        // 200 when an existing RSVP was updated, 201 when it was created.
         return response()->json([
-            'message' => 'Terima kasih, RSVP Anda sudah tercatat.',
-        ], 201);
+            'message' => $rsvp->wasRecentlyCreated
+                ? 'Terima kasih, RSVP Anda sudah tercatat.'
+                : 'Jawaban Anda sudah diperbarui.',
+            'updated' => ! $rsvp->wasRecentlyCreated,
+        ], $rsvp->wasRecentlyCreated ? 201 : 200);
     }
 
     /**
@@ -118,8 +127,8 @@ class InvitationPublicController extends Controller
         }
 
         // Only expose what the public invitation needs; never leak
-        // `invitation_id` or the row timestamps. `id` is kept because the
-        // frontend sends it back as `guest_id` when submitting an RSVP.
+        // `invitation_id` or the row timestamps. The share token is what the
+        // frontend sends back as `to` when submitting an RSVP.
         return response()->json([
             'guest' => [
                 'id' => $guest->id,
