@@ -35,6 +35,9 @@ class GuestController extends Controller
                 'phone' => $guest->phone,
                 'max_pax' => $guest->max_pax,
                 'is_attending' => $guest->is_attending,
+                'first_opened_at' => $guest->first_opened_at?->format('Y-m-d H:i'),
+                'open_count' => $guest->open_count ?? 0,
+                'has_opened' => $guest->first_opened_at !== null,
                 'share_link' => "{$frontendUrl}/{$invitation->slug}?to={$guest->slug_code}",
             ]);
 

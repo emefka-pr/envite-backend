@@ -29,6 +29,10 @@ interface GuestsPageProps {
 export default function InvitationGuestsPage({ invitation, guests }: GuestsPageProps) {
   const { flash } = usePage<InertiaSharedProps>().props
   const [copiedId, setCopiedId] = useState<number | null>(null)
+  const [onlyUnopened, setOnlyUnopened] = useState(false)
+
+  const visibleGuests = onlyUnopened ? guests.filter((g) => !g.has_opened) : guests
+  const openedCount = guests.filter((g) => g.has_opened).length
 
   const { data, setData, post, processing, errors, reset } = useForm({
     name: '',
@@ -115,6 +119,20 @@ export default function InvitationGuestsPage({ invitation, guests }: GuestsPageP
       <PageHeader
         title="Tamu Undangan"
         description="Kelola tamu dan bagikan link undangan personal."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant={onlyUnopened ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setOnlyUnopened((v) => !v)}
+            >
+              {onlyUnopened ? 'Tampilkan Semua' : 'Belum Dibuka'}
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              {openedCount} dari {guests.length} tamu sudah membuka undangan
+            </span>
+          </div>
+        }
       />
 
       {flash.success && (
@@ -241,8 +259,7 @@ export default function InvitationGuestsPage({ invitation, guests }: GuestsPageP
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {guests.length === 0 ? (
-            <div className="flex flex-col items-center py-10 text-center">
+          {guests.length === 0 ? (            <div className="flex flex-col items-center py-10 text-center">
               <Users className="mb-3 h-10 w-10 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
                 Belum ada tamu. Tambahkan satu per satu atau tempel daftar untuk impor massal.
@@ -256,12 +273,13 @@ export default function InvitationGuestsPage({ invitation, guests }: GuestsPageP
                     <th className="pb-3 pr-4 font-medium">Nama</th>
                     <th className="pb-3 pr-4 font-medium">WhatsApp</th>
                     <th className="pb-3 pr-4 font-medium">Status</th>
+                    <th className="pb-3 pr-4 font-medium">Dibuka</th>
                     <th className="pb-3 pr-4 font-medium">Link Undangan</th>
                     <th className="pb-3 font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {guests.map((guest) => (
+                  {visibleGuests.map((guest) => (
                     <tr key={guest.id} className="border-b last:border-0">
                       <td className="py-3 pr-4 font-medium">{guest.name}</td>
                       <td className="py-3 pr-4">{guest.phone ?? '—'}</td>
@@ -272,6 +290,20 @@ export default function InvitationGuestsPage({ invitation, guests }: GuestsPageP
                           <Badge className="border-transparent bg-emerald-600 text-white">Hadir</Badge>
                         ) : (
                           <Badge variant="destructive">Tidak Hadir</Badge>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4">
+                        {guest.has_opened ? (
+                          <Badge className="border-transparent bg-emerald-600 text-white">
+                            Sudah
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">Belum</Badge>
+                        )}
+                        {guest.first_opened_at && (
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {guest.first_opened_at}
+                          </span>
                         )}
                       </td>
                       <td className="py-3 pr-4">

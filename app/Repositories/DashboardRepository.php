@@ -55,6 +55,7 @@ class DashboardRepository
                 'preview_url' => $this->guestPreviewUrl($invitation),
                 'guest_count' => $invitation->guests()->count(),
                 'has_guest' => $invitation->guests()->exists(),
+                'opened_count' => $invitation->guests()->whereNotNull('first_opened_at')->count(),
                 'requires_payment' => $invitation->template?->is_premium
                     && ! app(OrderService::class)->isPaidForCurrentTemplate($invitation),
             ],

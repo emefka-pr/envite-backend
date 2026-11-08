@@ -135,7 +135,7 @@ class InvitationTest extends TestCase
         $this->getJson('/api/invitations/does-not-exist')->assertStatus(404);
     }
 
-    public function test_show_increments_view_count_only_with_valid_token(): void
+    public function test_show_does_not_increment_view_count(): void
     {
         $this->createInvitation();
         $guest = $this->makeGuest();
@@ -144,7 +144,9 @@ class InvitationTest extends TestCase
         $this->getJson("/api/invitations/budi-siti?to={$guest->slug_code}")->assertStatus(200);
         $this->getJson("/api/invitations/budi-siti?to={$guest->slug_code}")->assertStatus(200);
 
-        $this->assertSame(2, Invitation::where('slug', 'budi-siti')->first()->view_count);
+        // Page loads (refreshes, link-preview crawlers) are not opens; only the
+        // envelope beacon counts, and it counts distinct guests.
+        $this->assertSame(0, Invitation::where('slug', 'budi-siti')->first()->view_count);
     }
 
     public function test_rsvp_success_links_guest_and_updates_attendance(): void

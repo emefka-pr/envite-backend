@@ -92,5 +92,10 @@ class AppServiceProvider extends ServiceProvider
                 ($request->query('to') ?: $request->route('slug') ?: $request->ip())
             ),
         ]);
+
+        // The envelope beacon is keyed by the guest token, same as RSVP.
+        RateLimiter::for('opened', fn (Request $request) => [
+            Limit::perMinute(20)->by('opened:'.($request->input('to') ?: $request->ip())),
+        ]);
     }
 }

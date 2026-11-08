@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'max_pax',
     'slug_code',
     'is_attending',
+    'first_opened_at',
+    'last_opened_at',
+    'open_count',
 ])]
 class Guest extends Model
 {
@@ -22,6 +25,9 @@ class Guest extends Model
         return [
             'is_attending' => 'boolean',
             'max_pax' => 'integer',
+            'first_opened_at' => 'datetime',
+            'last_opened_at' => 'datetime',
+            'open_count' => 'integer',
         ];
     }
 

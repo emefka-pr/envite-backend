@@ -33,6 +33,7 @@ export const invitationMetricsSchema = z.object({
       preview_url: z.string().nullable().optional(),
       guest_count: z.number().optional(),
       has_guest: z.boolean().optional(),
+      opened_count: z.number().optional(),
       requires_payment: z.boolean().optional(),
     })
     .nullable(),
@@ -154,6 +155,9 @@ export interface GuestRow {
   phone?: string | null
   max_pax?: number | null
   is_attending: boolean | null
+  has_opened?: boolean
+  open_count?: number
+  first_opened_at?: string | null
   share_link: string
 }
 

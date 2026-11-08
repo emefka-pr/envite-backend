@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\InvitationResource;
 use App\Models\Invitation;
 use App\Models\Rsvp;
+use App\Services\GuestOpenTracker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -33,9 +34,47 @@ class InvitationPublicController extends Controller
             return $this->notFound();
         }
 
-        $invitation->increment('view_count');
-
+        // `view_count` is no longer incremented here: page loads (including
+        // refreshes and link-preview crawlers) are not proof that a guest
+        // actually opened the envelope. See `opened()`.
         return new InvitationResource($invitation);
+    }
+
+    /**
+     * Beacon fired by the frontend when a guest actually opens the envelope.
+     *
+     * Crawlers and link previews never press the button, so this is the only
+     * place that records an open.
+     */
+    public function opened(Request $request, string $slug, GuestOpenTracker $tracker): JsonResponse
+    {
+        $invitation = Invitation::where('slug', $slug)
+            ->publiclyVisible()
+            ->first();
+
+        if (! $invitation) {
+            return $this->notFound();
+        }
+
+        $token = $request->input('to');
+        $guest = $invitation->guests()
+            ->where('slug_code', is_string($token) ? $token : '')
+            ->first();
+
+        if (! $guest) {
+            return response()->json([
+                'message' => 'Tamu tidak ditemukan.',
+            ], 404);
+        }
+
+        $tracker->markOpened($guest);
+
+        return response()->json([
+            'opened' => true,
+            'first_opened_at' => $guest->first_opened_at?->toIso8601String(),
+            'last_opened_at' => $guest->last_opened_at?->toIso8601String(),
+            'open_count' => $guest->open_count,
+        ]);
     }
 
     /**

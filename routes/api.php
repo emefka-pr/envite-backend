@@ -30,4 +30,6 @@ Route::prefix('invitations')->group(function () {
         ->middleware('throttle:invitation-public');
     Route::post('/{slug}/rsvp', [InvitationPublicController::class, 'storeRsvp'])
         ->middleware('throttle:rsvp');
+    Route::post('/{slug}/opened', [InvitationPublicController::class, 'opened'])
+        ->middleware('throttle:opened');
 });
