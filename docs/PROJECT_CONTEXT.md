@@ -74,7 +74,7 @@ Admin panel login: `http://localhost:8000/admin` — only users with `role = adm
 
 | Method | Endpoint | Notes |
 |--------|----------|-------|
-| GET | `/api/invitations/{slug}` | only `is_published = true`, increments `view_count` |
+| GET | `/api/invitations/{slug}` | only `is_published = true`; also accepts `?preview=` for drafts |
 | GET | `/api/invitations/{slug}/guest/{code}` | guest by `slug_code` |
 | POST | `/api/invitations/{slug}/rsvp` | rate limited `throttle:5,1`; `attendance: hadir\|tidak_hadir\|ragu` |
 
@@ -95,7 +95,37 @@ Admin panel login: `http://localhost:8000/admin` — only users with `role = adm
 | Method | Endpoint | Auth | Notes |
 |--------|----------|------|-------|
 | GET | `/invitation/rsvps` | customer | customer's own RSVPs; `?attendance=hadir\|tidak_hadir\|ragu`; 15/page |
+| PUT | `/invitation/rsvps/{rsvp}/hidden` | customer | hide/show own wish |
 | GET | `/admin/invitations/{invitation}` | admin | invitation detail + all RSVPs + invited-guest count |
+| PUT | `/admin/invitations/{invitation}/rsvps/{rsvp}/hidden` | admin | hide/show any wish |
+
+### Guests (web, Inertia)
+
+| Method | Endpoint | Auth | Notes |
+|--------|----------|------|-------|
+| GET/POST | `/invitation/guests` | customer | list / add one guest (optional phone) |
+| POST | `/invitation/guests/import` | customer | paste a list, max 500, duplicates skipped |
+| DELETE | `/invitation/guests/{guest}` | customer | remove own guest |
+
+### Orders & premium gating
+
+| Method | Endpoint | Auth | Notes |
+|--------|----------|------|-------|
+| GET | `/admin/orders` | admin | filter by status |
+| PUT | `/admin/orders/{order}/status` | admin | mark `paid`/`failed`/`expired`/`pending` |
+
+- A premium template cannot be published by a customer without a `paid` order
+  for that template; the admin publish route is the override.
+- Selecting a premium template creates one `pending` order (never duplicated).
+- Switching to an unpaid premium template unpublishes a live invitation.
+
+### Auth
+
+| Method | Endpoint | Notes |
+|--------|----------|-------|
+| GET/POST | `/forgot-password` | throttled 5/min per email+IP; never reveals whether the address exists |
+| GET | `/reset-password/{token}` | reset form |
+| POST | `/reset-password` | completes the reset, throttled 5/min per IP |
 
 - `RsvpRepository` / `RsvpService` own pagination and the summary shape:
   `total`, `hadir`, `tidak_hadir`, `ragu`, `attending_guests`.
@@ -110,8 +140,28 @@ Admin panel login: `http://localhost:8000/admin` — only users with `role = adm
 - **1 customer = 1 invitation** (enforced in `CustomerInvitationController::store`).
 - Auto slug: `Str::slug("{groom}-{bride}").Str::random(4)`.
 - Ownership enforced at query level (`$request->user()->invitations()->first()`), not just the frontend.
-- Public endpoints only expose `is_published = true` invitations.
-- Uploads validated as `image|max:5120`.
+- **Public endpoints only expose published, unexpired invitations.** RSVP and the
+  guestbook require a valid `to` token; `to` is the **only** accepted guest
+  identifier (never `guest_id`, which is guessable).
+- **One RSVP per guest** — a second submission updates the existing row (HTTP
+  200, `updated: true`) instead of creating another; `rsvps.guest_id` is unique.
+- **Rate limits are token-first** — RSVP is 5/min per guest token plus a looser
+  60/min per-IP guard, so guests sharing a venue WiFi do not block each other.
+  The open beacon is 20/min per token.
+- **Opens are counted per guest, not per page load** — `view_count` only grows
+  when a guest presses "Buka Undangan" (`POST .../opened`), so refreshes and
+  link-preview crawlers cannot inflate it.
+- **Wishes can be moderated** — `rsvps.is_hidden` hides a message from the public
+  guestbook without removing it from the statistics.
+- **Drafts can be previewed** — `?preview={expires}.{hmac}` is signed with
+  `APP_KEY`, valid one hour, slug-bound, and never counts as an open.
+- **Uploads validated as `image|max:5120`.**
+- **Images are normalised** — min 400px wide, max 40 megapixels, auto-oriented,
+  downscaled without upscaling (cover 1600 / gallery 1200), re-encoded to WebP
+  quality 80. Re-encoding drops EXIF/GPS. Gallery is capped at 12 photos.
+- **Timezone is per invitation** — `invitations.timezone` (WIB/WITA/WIT) drives
+  ISO 8601 serialisation with the correct offset, so every browser shows the same
+  wall clock. Wall-clock values in the database are unchanged.
 - **Media replacement deletes the old file** — uploading a new cover removes the
   previous `invitations/covers/*` file before storing the new one. Covers and
   individual gallery photos can be deleted from `/invitation/edit` (web) or via
