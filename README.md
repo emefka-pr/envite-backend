@@ -85,3 +85,72 @@ Admin signs in to `/admin`, customers to `/dashboard`.
 - `docs/OVERVIEW.md` — full architecture, endpoints, business rules and flows.
 - `docs/PROJECT_CONTEXT.md` — deeper technical context and conventions.
 - `AGENTS.md` — working rules for coding agents.
+
+## Deployment
+
+### Environment
+
+Set these in production (see `.env.example`):
+
+| Variable | Purpose |
+|----------|---------|
+| `APP_ENV=production`, `APP_DEBUG=false` | Never ship debug output |
+| `APP_KEY` | Generated once with `php artisan key:generate`; required by the preview-token HMAC |
+| `APP_URL` | Backend URL |
+| `FRONTEND_URL` | Public Astro URL used to build per-guest share links |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated list of allowed frontend origins |
+| `MAIL_*` | Password-reset mail. Use `log` in dev, SMTP in production |
+
+Then run:
+
+```bash
+php artisan migrate --force
+php artisan storage:link
+php artisan config:cache
+php artisan route:cache
+npm ci && npm run build
+```
+
+### Scheduled tasks
+
+`routes/console.php` schedules `data:purge-expired` daily at 03:00 — it
+anonymises invitations that expired more than 90 days ago (guest names, phone
+numbers, RSVP names/messages, media). Add the standard cron entry:
+
+```cron
+* * * * * cd /path/to/wed-inv && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Preview it any time with:
+
+```bash
+php artisan data:purge-expired --dry-run
+php artisan data:purge-expired --days=90
+```
+
+### Logging privacy
+
+Guest links carry a personal token in the query string (`?to=`). Keep it out of
+access logs:
+
+- Nginx: log `$uri` (path only), **not** `$request_uri` (includes the query).
+- App logs: never log request URLs or the `to` parameter; Laravel's default
+  exception context does not include the query string.
+- Do not enable verbose query logging in the database driver in production.
+
+### Backups & disaster recovery
+
+Back up two things on a schedule:
+
+1. **Database** — `mysqldump --single-transaction wedding_invitation_v1 | gzip > backup.sql.gz`
+2. **Uploaded media** — sync `storage/app/public` (covers, gallery, template
+   thumbnails).
+
+Restore order: database first, then media (paths in the database point into the
+`public` disk). Test a restore periodically — an untested backup is not a backup.
+
+### Health check
+
+`GET /up` (Laravel's built-in health endpoint) returns 200 when the app boots;
+point uptime monitoring at it.
+
