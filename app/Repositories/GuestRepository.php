@@ -38,8 +38,63 @@ class GuestRepository
 
         return $invitation->guests()->create([
             'name' => $data['name'],
+            'phone' => $data['phone'] ?? null,
+            'max_pax' => $data['max_pax'] ?? null,
             'slug_code' => $this->generateCode(),
         ]);
+    }
+
+    /**
+     * Bulk-create guests from a pasted list.
+     *
+     * Names are trimmed, blank lines dropped and case-insensitive duplicates
+     * (against both the submitted list and existing guests) skipped.
+     *
+     * @param  array<int, array{name: string, phone?: string|null}>  $rows
+     * @return array{created: int, skipped: int}
+     */
+    public function createManyForUser(User $user, array $rows): array
+    {
+        $invitation = $user->invitations()->firstOrFail();
+
+        $existing = $invitation->guests()
+            ->pluck('name')
+            ->map(fn (string $name) => mb_strtolower(trim($name)))
+            ->all();
+
+        $seen = array_flip($existing);
+        $created = 0;
+        $skipped = 0;
+
+        foreach ($rows as $row) {
+            $name = trim($row['name']);
+
+            if ($name === '') {
+                $skipped++;
+
+                continue;
+            }
+
+            $key = mb_strtolower($name);
+
+            if (isset($seen[$key])) {
+                $skipped++;
+
+                continue;
+            }
+
+            $seen[$key] = true;
+
+            $invitation->guests()->create([
+                'name' => $name,
+                'phone' => $row['phone'] ?? null,
+                'slug_code' => $this->generateCode(),
+            ]);
+
+            $created++;
+        }
+
+        return ['created' => $created, 'skipped' => $skipped];
     }
 
     public function delete(Guest $guest): bool

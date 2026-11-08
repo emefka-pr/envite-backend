@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\ImportGuestsRequest;
 use App\Http\Requests\Customer\StoreGuestRequest;
 use App\Models\Guest;
 use App\Services\GuestService;
@@ -31,6 +32,8 @@ class GuestController extends Controller
             ->map(fn (Guest $guest) => [
                 'id' => $guest->id,
                 'name' => $guest->name,
+                'phone' => $guest->phone,
+                'max_pax' => $guest->max_pax,
                 'is_attending' => $guest->is_attending,
                 'share_link' => "{$frontendUrl}/{$invitation->slug}?to={$guest->slug_code}",
             ]);
@@ -38,11 +41,25 @@ class GuestController extends Controller
         return Inertia::render('invitation/guests', [
             'invitation' => [
                 'slug' => $invitation->slug,
+                'groom_name' => $invitation->groom_name,
+                'bride_name' => $invitation->bride_name,
                 'is_published' => $invitation->is_published,
+                'whatsapp_template' => $invitation->whatsapp_template,
             ],
             'guests' => $guests,
             'frontend_url' => $frontendUrl,
         ]);
+    }
+
+    public function import(ImportGuestsRequest $request): RedirectResponse
+    {
+        $result = $this->guestService->importForUser($request->user(), $request->validated()['rows']);
+
+        return back()->with('success', sprintf(
+            '%d tamu ditambahkan, %d dilewati (duplikat/kosong).',
+            $result['created'],
+            $result['skipped'],
+        ));
     }
 
     public function store(StoreGuestRequest $request): RedirectResponse

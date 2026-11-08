@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'cover_image',
     'gallery',
     'story',
+    'whatsapp_template',
     'music_url',
     'timezone',
     'gift_accounts',

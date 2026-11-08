@@ -43,6 +43,8 @@ Route::middleware(['auth', 'role.customer'])->group(function () {
         ->name('customer.invitation.guests');
     Route::post('invitation/guests', [GuestController::class, 'store'])
         ->name('customer.invitation.guests.store');
+    Route::post('invitation/guests/import', [GuestController::class, 'import'])
+        ->name('customer.invitation.guests.import');
     Route::delete('invitation/guests/{guest}', [GuestController::class, 'destroy'])
         ->name('customer.invitation.guests.destroy');
 

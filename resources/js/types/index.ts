@@ -151,6 +151,8 @@ export interface InvitationData {
 export interface GuestRow {
   id: number
   name: string
+  phone?: string | null
+  max_pax?: number | null
   is_attending: boolean | null
   share_link: string
 }

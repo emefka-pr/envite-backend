@@ -37,6 +37,15 @@ class GuestService
         $this->guests->delete($guest);
     }
 
+    /**
+     * @param  array<int, array{name: string, phone?: string|null}>  $rows
+     * @return array{created: int, skipped: int}
+     */
+    public function importForUser(User $user, array $rows): array
+    {
+        return $this->guests->createManyForUser($user, $rows);
+    }
+
     public function setAttending(Guest $guest, ?bool $attending): Guest
     {
         return $this->guests->setAttending($guest, $attending);

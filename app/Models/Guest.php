@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'invitation_id',
     'name',
+    'phone',
+    'max_pax',
     'slug_code',
     'is_attending',
 ])]
@@ -19,6 +21,7 @@ class Guest extends Model
     {
         return [
             'is_attending' => 'boolean',
+            'max_pax' => 'integer',
         ];
     }
 

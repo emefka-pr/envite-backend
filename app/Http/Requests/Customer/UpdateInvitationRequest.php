@@ -68,6 +68,7 @@ class UpdateInvitationRequest extends FormRequest
             'story' => ['nullable', 'string'],
             'music_url' => ['nullable', 'url', new MusicUrl],
             'timezone' => ['nullable', 'in:Asia/Jakarta,Asia/Makassar,Asia/Jayapura'],
+            'whatsapp_template' => ['nullable', 'string', 'max:1000'],
             'gift_accounts' => ['nullable', 'array', 'max:4'],
             'gift_accounts.*.type' => ['nullable', 'in:bank,ewallet'],
             'gift_accounts.*.label' => ['nullable', 'string', 'max:100'],
