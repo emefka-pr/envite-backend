@@ -157,6 +157,12 @@ export default function DashboardIndex({ metrics }: { metrics?: Record<string, u
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
+            <a href={inv.draft_preview_url} target="_blank" rel="noopener noreferrer">
+              <Button type="button" variant={inv.is_published ? 'outline' : 'default'} size="sm">
+                <Eye className="h-4 w-4" />
+                Preview Undangan
+              </Button>
+            </a>
             {inv.preview_url ? (
               <>
                 <Button type="button" variant="outline" size="sm" onClick={copyPreviewLink}>
@@ -168,11 +174,11 @@ export default function DashboardIndex({ metrics }: { metrics?: Record<string, u
                   ) : (
                     <>
                       <Copy className="h-4 w-4" />
-                      Salin Link
+                      Salin Link Tamu
                     </>
                   )}
                 </Button>
-                <a href={inv.preview_url} target="_blank" rel="noreferrer">
+                <a href={inv.preview_url} target="_blank" rel="noopener noreferrer">
                   <Button type="button" variant="outline" size="sm">
                     <ExternalLink className="h-4 w-4" />
                     Buka Undangan
@@ -190,8 +196,8 @@ export default function DashboardIndex({ metrics }: { metrics?: Record<string, u
           </div>
 
           <p className="mt-3 text-xs text-muted-foreground">
-            Undangan bersifat privat: hanya bisa dibuka lewat link tamu (setiap tamu punya kode
-            unik). Buat link per tamu di halaman Tamu.
+            Preview memakai token bertanda tangan yang berlaku 1 jam dan tidak dihitung sebagai
+            kunjungan tamu. Link yang dibagikan ke tamu tetap personal (satu kode per tamu).
           </p>
         </CardContent>
       </Card>

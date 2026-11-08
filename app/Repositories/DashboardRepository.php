@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Services\OrderService;
+use App\Support\PreviewToken;
 
 class DashboardRepository
 {
@@ -56,6 +57,8 @@ class DashboardRepository
                 'guest_count' => $invitation->guests()->count(),
                 'has_guest' => $invitation->guests()->exists(),
                 'opened_count' => $invitation->guests()->whereNotNull('first_opened_at')->count(),
+                // Signed draft link: works before publishing and never counts as an open.
+                'draft_preview_url' => $this->draftPreviewUrl($invitation),
                 'requires_payment' => $invitation->template?->is_premium
                     && ! app(OrderService::class)->isPaidForCurrentTemplate($invitation),
             ],
@@ -85,6 +88,17 @@ class DashboardRepository
         $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
 
         return "{$frontendUrl}/{$invitation->slug}?to={$guest->slug_code}";
+    }
+
+    /**
+     * Signed, one-hour preview link that works for drafts as well.
+     */
+    protected function draftPreviewUrl(Invitation $invitation): string
+    {
+        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+        $token = app(PreviewToken::class)->make($invitation->slug);
+
+        return "{$frontendUrl}/{$invitation->slug}?preview={$token}";
     }
 
     public function getInvitationBySlug(Invitation $invitation): Invitation

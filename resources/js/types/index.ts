@@ -34,6 +34,7 @@ export const invitationMetricsSchema = z.object({
       guest_count: z.number().optional(),
       has_guest: z.boolean().optional(),
       opened_count: z.number().optional(),
+      draft_preview_url: z.string().optional(),
       requires_payment: z.boolean().optional(),
     })
     .nullable(),

@@ -7,6 +7,7 @@ use App\Http\Resources\InvitationResource;
 use App\Models\Invitation;
 use App\Models\Rsvp;
 use App\Services\GuestOpenTracker;
+use App\Support\PreviewToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -25,6 +26,17 @@ class InvitationPublicController extends Controller
             ->first();
 
         if (! $invitation) {
+            // A signed preview token lets the owner see a draft before publish.
+            $previewToken = $request->query('preview');
+
+            if (is_string($previewToken) && app(PreviewToken::class)->isValid($slug, $previewToken)) {
+                $draft = Invitation::with('template')->where('slug', $slug)->first();
+
+                if ($draft) {
+                    return new InvitationResource($draft);
+                }
+            }
+
             return $this->notFound();
         }
 
