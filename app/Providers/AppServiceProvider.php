@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Repositories\DashboardRepository;
 use App\Repositories\GuestRepository;
 use App\Repositories\InvitationRepository;
+use App\Repositories\OrderRepository;
 use App\Repositories\RsvpRepository;
 use App\Repositories\TemplateRepository;
 use App\Repositories\UserRepository;
@@ -12,6 +13,7 @@ use App\Services\AuthService;
 use App\Services\DashboardService;
 use App\Services\GuestService;
 use App\Services\InvitationService;
+use App\Services\OrderService;
 use App\Services\RsvpService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -31,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(DashboardRepository::class);
         $this->app->singleton(TemplateRepository::class);
         $this->app->singleton(RsvpRepository::class);
+        $this->app->singleton(OrderRepository::class);
 
         // Services
         $this->app->singleton(AuthService::class);
@@ -38,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(GuestService::class);
         $this->app->singleton(DashboardService::class);
         $this->app->singleton(RsvpService::class);
+        $this->app->singleton(OrderService::class);
     }
 
     public function boot(): void

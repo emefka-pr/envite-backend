@@ -33,6 +33,7 @@ export const invitationMetricsSchema = z.object({
       preview_url: z.string().nullable().optional(),
       guest_count: z.number().optional(),
       has_guest: z.boolean().optional(),
+      requires_payment: z.boolean().optional(),
     })
     .nullable(),
   view_count: z.number(),
@@ -100,6 +101,13 @@ export interface AdminOrderRow {
   created_at: string
 }
 
+export interface OrderInfo {
+  id: number
+  status: 'pending' | 'paid' | 'failed' | 'expired'
+  amount: string
+  paid_at?: string | null
+}
+
 export interface GiftAccount {
   type?: 'bank' | 'ewallet'
   label?: string | null
@@ -126,7 +134,14 @@ export interface InvitationData {
   expired_at?: string | null
   cover_image?: string | null
   gallery: string[]
-  template?: { id: number; name: string; thumbnail?: string | null } | null
+  requires_payment?: boolean
+  template?: {
+    id: number
+    name: string
+    thumbnail?: string | null
+    is_premium?: boolean
+    price?: string | null
+  } | null
 }
 
 export interface GuestRow {

@@ -27,4 +27,6 @@ Route::middleware(['auth', 'role.admin'])->prefix('admin')->name('admin.')->grou
     Route::put('users/{user}/status', [UserController::class, 'setStatus'])->name('users.status');
 
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::put('orders/{order}/status', [OrderController::class, 'setStatus'])
+        ->name('orders.status');
 });

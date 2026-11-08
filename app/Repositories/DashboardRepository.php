@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\OrderService;
 
 class DashboardRepository
 {
@@ -54,6 +55,8 @@ class DashboardRepository
                 'preview_url' => $this->guestPreviewUrl($invitation),
                 'guest_count' => $invitation->guests()->count(),
                 'has_guest' => $invitation->guests()->exists(),
+                'requires_payment' => $invitation->template?->is_premium
+                    && ! app(OrderService::class)->isPaidForCurrentTemplate($invitation),
             ],
             'view_count' => $invitation->view_count,
             'rsvp_count' => $invitation->rsvps->count(),

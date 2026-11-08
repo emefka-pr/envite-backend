@@ -10,6 +10,7 @@ use App\Http\Requests\Customer\UploadCoverRequest;
 use App\Http\Requests\Customer\UploadGalleryRequest;
 use App\Repositories\TemplateRepository;
 use App\Services\InvitationService;
+use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -19,7 +20,8 @@ class InvitationController extends Controller
 {
     public function __construct(
         protected InvitationService $invitationService,
-        protected TemplateRepository $templateRepository
+        protected TemplateRepository $templateRepository,
+        protected OrderService $orderService
     ) {}
 
     public function create(): Response
@@ -67,9 +69,19 @@ class InvitationController extends Controller
                     'id' => $invitation->template->id,
                     'name' => $invitation->template->name,
                     'thumbnail' => $invitation->template->thumbnail,
+                    'is_premium' => $invitation->template->is_premium,
+                    'price' => $invitation->template->price,
                 ] : null,
+                'requires_payment' => $invitation->template?->is_premium
+                    && ! $this->orderService->isPaidForCurrentTemplate($invitation),
             ],
             'templates' => $this->templateRepository->getActive(),
+            'order' => ($order = $this->orderService->latestForInvitation($invitation)) ? [
+                'id' => $order->id,
+                'status' => $order->status,
+                'amount' => $order->amount,
+                'paid_at' => $order->paid_at?->format('Y-m-d H:i'),
+            ] : null,
         ]);
     }
 

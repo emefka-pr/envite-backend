@@ -14,14 +14,15 @@ import { Separator } from '@/components/ui/separator'
 import { CheckCircle2, ImageOff, ImagePlus, LayoutTemplate, Trash2, Upload, XCircle } from 'lucide-react'
 import { TemplateGallery } from '@/features/templates/template-gallery'
 import { GiftAccountsField } from '@/features/invitation/gift-accounts-field'
-import type { InvitationData, TemplateOption } from '@/types'
+import type { InvitationData, OrderInfo, TemplateOption } from '@/types'
 
 interface EditPageProps {
     invitation: InvitationData
     templates: TemplateOption[]
+    order?: OrderInfo | null
 }
 
-export default function InvitationEditPage({ invitation, templates }: EditPageProps) {
+export default function InvitationEditPage({ invitation, templates, order }: EditPageProps) {
     const [changingTemplate, setChangingTemplate] = useState(false)
     const [publishing, setPublishing] = useState(false)
 
@@ -127,6 +128,7 @@ export default function InvitationEditPage({ invitation, templates }: EditPagePr
                         size="sm"
                         loading={publishing}
                         onClick={() => setPublished(!invitation.is_published)}
+                        disabled={!invitation.is_published && invitation.requires_payment}
                     >
                         {invitation.is_published ? (
                             <>
@@ -140,6 +142,31 @@ export default function InvitationEditPage({ invitation, templates }: EditPagePr
                             </>
                         )}
                     </Button>
+
+                    {!invitation.is_published && invitation.requires_payment && (
+                        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                            <p className="font-medium">Template premium memerlukan pembayaran.</p>
+                            <p className="mt-1 text-amber-800">
+                                Undangan tidak dapat dipublikasikan sebelum pembayaran template ini
+                                dikonfirmasi admin.
+                            </p>
+                            {order && (
+                                <p className="mt-3 flex flex-wrap items-center gap-2">
+                                    <span>
+                                        Order #{order.id} · Rp {order.amount}
+                                    </span>
+                                    <Badge variant={order.status === 'paid' ? 'default' : 'secondary'}>
+                                        {order.status}
+                                    </Badge>
+                                </p>
+                            )}
+                            {order?.status === 'paid' && (
+                                <p className="mt-2 text-xs text-amber-800">
+                                    Pembayaran sudah tercatat. Muat ulang halaman ini untuk memperbarui status.
+                                </p>
+                            )}
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 

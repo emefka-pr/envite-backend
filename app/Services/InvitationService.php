@@ -12,7 +12,8 @@ use Illuminate\Validation\ValidationException;
 class InvitationService
 {
     public function __construct(
-        protected InvitationRepository $invitations
+        protected InvitationRepository $invitations,
+        protected OrderService $orders
     ) {}
 
     public function getForUser(User $user): ?Invitation
@@ -39,6 +40,9 @@ class InvitationService
 
     /**
      * Publish or unpublish the authenticated customer's own invitation.
+     *
+     * Publishing a premium template requires a paid order; premium gating is
+     * enforced here (not in the controller) so every entry point obeys it.
      */
     public function setPublishedForUser(User $user, bool $published): Invitation
     {
@@ -47,6 +51,12 @@ class InvitationService
         if (! $invitation) {
             throw ValidationException::withMessages([
                 'invitation' => ['Invitation not found.'],
+            ]);
+        }
+
+        if ($published && ! $this->orders->isPaidForCurrentTemplate($invitation)) {
+            throw ValidationException::withMessages([
+                'invitation' => ['Template premium memerlukan pembayaran sebelum undangan dapat dipublikasikan.'],
             ]);
         }
 
@@ -74,9 +84,26 @@ class InvitationService
             ]);
         }
 
+        $previousTemplateId = $invitation->template_id;
+
         $this->invitations->update($invitation, $data);
 
-        return $invitation->refresh();
+        $invitation = $invitation->refresh()->load('template');
+
+        // A premium template selected here needs a pending order to pay.
+        $this->orders->syncPendingOrderFor($invitation);
+
+        // Switching to a premium template without a paid order silently
+        // unpublishes the invitation instead of leaving it live.
+        if (
+            $previousTemplateId !== $invitation->template_id
+            && $invitation->is_published
+            && ! $this->orders->isPaidForCurrentTemplate($invitation)
+        ) {
+            $this->setPublished($invitation, false);
+        }
+
+        return $invitation;
     }
 
     public function uploadCover(User $user, UploadedFile $file): string

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\SetOrderStatusRequest;
 use App\Services\OrderService;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,5 +36,20 @@ class OrderController extends Controller
             'orders' => $paginator,
             'filter' => $status,
         ]);
+    }
+
+    public function setStatus(SetOrderStatusRequest $request, int $id): RedirectResponse
+    {
+        $order = $this->orderService->find($id);
+
+        abort_unless($order !== null, 404);
+
+        $this->orderService->markStatus(
+            $order,
+            $request->validated('status'),
+            $request->validated('payment_method'),
+        );
+
+        return back()->with('success', 'Order status updated.');
     }
 }
