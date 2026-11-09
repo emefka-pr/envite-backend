@@ -20,23 +20,27 @@ class InvitationPublicController extends Controller
      */
     public function show(Request $request, string $slug): InvitationResource|JsonResponse
     {
+        // A valid signed preview token bypasses both the "published" check and
+        // the guest-token requirement. It must be honoured whether or not the
+        // invitation happens to be published already: the dashboard preview
+        // button uses this path, and the invitation may be a draft or live.
+        $previewToken = $request->query('preview');
+
+        if (is_string($previewToken) && app(PreviewToken::class)->isValid($slug, $previewToken)) {
+            $previewed = Invitation::with('template')->where('slug', $slug)->first();
+
+            if ($previewed) {
+                // Never counted as a guest open.
+                return new InvitationResource($previewed);
+            }
+        }
+
         $invitation = Invitation::with('template')
             ->where('slug', $slug)
             ->publiclyVisible()
             ->first();
 
         if (! $invitation) {
-            // A signed preview token lets the owner see a draft before publish.
-            $previewToken = $request->query('preview');
-
-            if (is_string($previewToken) && app(PreviewToken::class)->isValid($slug, $previewToken)) {
-                $draft = Invitation::with('template')->where('slug', $slug)->first();
-
-                if ($draft) {
-                    return new InvitationResource($draft);
-                }
-            }
-
             return $this->notFound();
         }
 

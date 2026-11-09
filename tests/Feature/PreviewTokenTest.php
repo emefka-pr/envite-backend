@@ -71,6 +71,38 @@ class PreviewTokenTest extends TestCase
             ->assertStatus(404);
     }
 
+    public function test_preview_works_for_an_already_published_invitation(): void
+    {
+        $invitation = $this->createInvitation(['is_published' => true]);
+        $token = app(PreviewToken::class)->make($invitation->slug);
+
+        // Regression: the preview branch used to run only when the invitation
+        // was not publicly visible, so pressing Preview on a live invitation
+        // fell through to the guest-token requirement and answered 404.
+        $this->getJson("/api/invitations/{$invitation->slug}?preview={$token}")
+            ->assertOk()
+            ->assertJsonPath('slug', $invitation->slug);
+    }
+
+    public function test_preview_without_a_guest_token_still_works_when_published(): void
+    {
+        $invitation = $this->createInvitation(['is_published' => true]);
+        $token = app(PreviewToken::class)->make($invitation->slug);
+
+        $this->getJson("/api/invitations/{$invitation->slug}?to=&preview={$token}")
+            ->assertOk();
+    }
+
+    public function test_dashboard_preview_link_works_for_a_published_invitation(): void
+    {
+        $customer = $this->createCustomer();
+        $invitation = $this->createInvitation(['is_published' => true], $customer);
+
+        $url = app(PreviewToken::class)->make($invitation->slug);
+
+        $this->getJson("/api/invitations/{$invitation->slug}?preview={$url}")->assertOk();
+    }
+
     public function test_preview_does_not_count_as_an_open(): void
     {
         $invitation = $this->createInvitation(['is_published' => false]);
