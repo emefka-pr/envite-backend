@@ -203,7 +203,7 @@ export default function DashboardIndex({ metrics }: { metrics?: Record<string, u
       </Card>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard icon={Eye} label="Dibuka" value={String(m.opened_count ?? 0)} description={`dari ${inv.guest_count ?? 0} tamu`} />
+        <StatCard icon={Eye} label="Dibuka" value={String(inv.opened_count ?? 0)} description={`dari ${inv.guest_count ?? 0} tamu`} />
         <StatCard icon={Heart} label="Total RSVPs" value={String(m.rsvp_count)} description="All responses" />
         <StatCard icon={CheckCircle2} label="Attending" value={String(m.attending_count)} description={`${m.attending_guests ?? 0} guests in total`} />
         <StatCard icon={HelpCircle} label="Unsure" value={String(m.unsure_count)} description={`${m.declined_count} declined`} />

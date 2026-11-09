@@ -41,6 +41,10 @@ export default function InvitationGuestsPage({ invitation, guests }: GuestsPageP
 
   const importForm = useForm({ names: '' })
 
+  // `rows` is validated server-side, so it is not part of the form shape but
+  // can still come back as a validation error key.
+  const importErrors = importForm.errors as Record<string, string | undefined>
+
   const template = invitation.whatsapp_template || DEFAULT_WHATSAPP_TEMPLATE
   const coupleName = `${invitation.groom_name} & ${invitation.bride_name}`
 
@@ -214,8 +218,8 @@ export default function InvitationGuestsPage({ invitation, guests }: GuestsPageP
               {importForm.errors.names && (
                 <p className="text-xs text-destructive">{importForm.errors.names}</p>
               )}
-              {importForm.errors.rows && (
-                <p className="text-xs text-destructive">{importForm.errors.rows}</p>
+              {importErrors.rows && (
+                <p className="text-xs text-destructive">{importErrors.rows}</p>
               )}
 
               {previewRows.length > 0 && (

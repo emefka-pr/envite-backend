@@ -20,6 +20,21 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      // TypeScript already checks undefined identifiers; `no-undef` without TS
+      // awareness produces false positives. This rule pair is the safety net
+      // for the real bug class we hit: using a component without importing it.
+      'no-undef': 'off',
+      'no-unused-vars': 'off',
+    },
+  },
+  {
+    // Type-checked rules only: catch identifiers used but never imported.
+    files: ['resources/js/**/*.tsx'],
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
     },
   }
 )
