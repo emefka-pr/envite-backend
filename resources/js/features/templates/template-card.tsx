@@ -19,8 +19,6 @@ function formatPrice(price?: string | null): string | null {
 }
 
 export function TemplateCard({ template, selected, disabled = false, onSelect }: TemplateCardProps) {
-  const price = template.is_premium ? formatPrice(template.price) : null
-
   return (
     <div
       role="radio"
@@ -65,20 +63,16 @@ export function TemplateCard({ template, selected, disabled = false, onSelect }:
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-2">
           <p className="font-medium leading-tight">{template.name}</p>
-          {template.is_premium ? (
-            <Badge variant="default" className="shrink-0">
-              Premium
-            </Badge>
-          ) : (
-            <Badge variant="secondary" className="shrink-0">
-              Free
-            </Badge>
-          )}
+          <Badge
+            variant={formatPrice(template.tier.price) ? 'default' : 'secondary'}
+            className="shrink-0"
+          >
+            {template.tier.name}
+          </Badge>
         </div>
 
         <p className="text-xs text-muted-foreground">
           {template.category ?? 'Uncategorized'}
-          {price ? ` · ${price}` : ''}
         </p>
 
         <div className="mt-auto pt-2">

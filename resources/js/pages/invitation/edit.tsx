@@ -150,10 +150,16 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
 
                     {!invitation.is_published && invitation.requires_payment && (
                         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                            <p className="font-medium">Template premium memerlukan pembayaran.</p>
+                            <p className="font-medium">
+                                Template {invitation.template?.tier?.name ?? 'berbayar'} memerlukan pembayaran.
+                            </p>
                             <p className="mt-1 text-amber-800">
-                                Undangan tidak dapat dipublikasikan sebelum pembayaran template ini
-                                dikonfirmasi admin.
+                                {invitation.template?.tier
+                                    ? `Tier ${invitation.template.tier.name} berharga Rp ${Number(
+                                          invitation.template.tier.price
+                                      ).toLocaleString('id-ID')} dan membuka semua template di tier ini atau di bawahnya. `
+                                    : ''}
+                                Undangan dapat dipublikasikan setelah pembayaran dikonfirmasi admin.
                             </p>
                             {order && (
                                 <p className="mt-3 flex flex-wrap items-center gap-2">
