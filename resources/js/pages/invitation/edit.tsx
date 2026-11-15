@@ -211,7 +211,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                 </div>
                             )}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 space-y-1">
                             <p className="font-medium">{invitation.template?.name ?? 'No template'}</p>
                             <p className="text-xs text-muted-foreground">
                                 {invitation.template

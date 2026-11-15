@@ -129,7 +129,7 @@ function Detail({ label, value, hint, mono }: DetailProps) {
     <div>
       <dt className="text-muted-foreground">{label}</dt>
       <dd className={mono ? 'mt-0.5 font-mono text-xs' : 'mt-0.5 font-medium'}>{value}</dd>
-      {hint && <dd className="text-xs text-muted-foreground">{hint}</dd>}
+      {hint && <dd className="mt-0.5 text-xs text-muted-foreground">{hint}</dd>}
     </div>
   )
 }
