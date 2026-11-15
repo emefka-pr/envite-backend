@@ -101,7 +101,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                 description="Edit your invitation details and manage media."
             />
 
-            <Card className="mb-6 max-w-3xl">
+            <Card className="mb-6">
                 <CardHeader>
                     <div className="flex items-center justify-between gap-3">
                         <div>
@@ -175,7 +175,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                 </CardContent>
             </Card>
 
-            <Card className="mb-6 max-w-3xl">
+            <Card className="mb-6">
                 <CardHeader>
                     <div className="flex items-center justify-between gap-3">
                         <div>
@@ -259,7 +259,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                 </CardContent>
             </Card>
 
-            <form onSubmit={submit} className="space-y-6 max-w-3xl">
+            <form onSubmit={submit} className="space-y-6">
                 {Object.keys(errors).length > 0 && (
                     <Alert variant="destructive">
                         <AlertCircle className="h-4 w-4" />
@@ -273,7 +273,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                         <CardDescription>Full names and nicknames.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                             <div className="space-y-3">
                                 <Label htmlFor="groom_name">Groom Name</Label>
                                 <Input
@@ -352,7 +352,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                         <CardDescription>Akad and resepsi schedule &amp; locations.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                             <div className="space-y-3">
                                 <Label htmlFor="akad_date">Akad Date</Label>
                                 <DateTimeInput
@@ -514,9 +514,9 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                 </Button>
             </form>
 
-            <Separator className="my-8 max-w-3xl" />
+            <Separator className="my-8" />
 
-            <div className="grid gap-6 max-w-3xl">
+            <div className="grid gap-6">
                 <Card>
                     <CardHeader>
                         <CardTitle>Cover Image</CardTitle>
@@ -574,7 +574,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                     </CardHeader>
                     <CardContent>
                         {invitation.gallery.length > 0 && (
-                            <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 mb-4">
+                            <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-3 mb-4">
                                 {invitation.gallery.map((path) => (
                                     <div key={path} className="relative">
                                         <img
