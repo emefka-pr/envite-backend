@@ -103,8 +103,8 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
 
             <Card className="mb-6">
                 <CardHeader>
-                    <div className="flex items-center justify-between gap-3">
-                        <div>
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1.5">
                             <CardTitle>Visibility</CardTitle>
                             <CardDescription>
                                 Draft invitations cannot be opened by guests.
@@ -114,12 +114,12 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                             </CardDescription>
                         </div>
                         {invitation.is_published ? (
-                            <Badge className="bg-emerald-600 hover:bg-emerald-600">
+                            <Badge className="shrink-0 bg-emerald-600 hover:bg-emerald-600">
                                 <CheckCircle2 className="h-3 w-3 mr-1" />
                                 Published
                             </Badge>
                         ) : (
-                            <Badge variant="secondary">
+                            <Badge variant="secondary" className="shrink-0">
                                 <XCircle className="h-3 w-3 mr-1" />
                                 Draft
                             </Badge>
@@ -177,8 +177,8 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
 
             <Card className="mb-6">
                 <CardHeader>
-                    <div className="flex items-center justify-between gap-3">
-                        <div>
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1.5">
                             <CardTitle>Template</CardTitle>
                             <CardDescription>The design used by your invitation.</CardDescription>
                         </div>
@@ -187,6 +187,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                 type="button"
                                 variant="outline"
                                 size="sm"
+                                className="shrink-0"
                                 onClick={() => setChangingTemplate(true)}
                             >
                                 <LayoutTemplate className="h-4 w-4" />
