@@ -73,10 +73,15 @@ class InvitationController extends Controller
                     'id' => $invitation->template->id,
                     'name' => $invitation->template->name,
                     'thumbnail' => $invitation->template->thumbnail,
-                    'is_premium' => $invitation->template->is_premium,
-                    'price' => $invitation->template->price,
+                    'tier' => $invitation->template->tier ? [
+                        'id' => $invitation->template->tier->id,
+                        'name' => $invitation->template->tier->name,
+                        'slug' => $invitation->template->tier->slug,
+                        'level' => $invitation->template->tier->level,
+                        'price' => $invitation->template->tier->price,
+                    ] : null,
                 ] : null,
-                'requires_payment' => $invitation->template?->is_premium
+                'requires_payment' => $invitation->template?->requiresPayment()
                     && ! $this->orderService->isPaidForCurrentTemplate($invitation),
             ],
             'templates' => $this->templateRepository->getActive(),

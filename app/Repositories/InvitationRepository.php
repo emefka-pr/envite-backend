@@ -11,7 +11,7 @@ class InvitationRepository
 {
     public function findByUser(User $user): ?Invitation
     {
-        return $user->invitations()->with('template')->first();
+        return $user->invitations()->with('template.tier')->first();
     }
 
     public function findBySlug(string $slug): ?Invitation

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Template;
+use App\Models\TemplateTier;
 use Illuminate\Database\Seeder;
 
 class TemplateSeeder extends Seeder
@@ -12,6 +13,8 @@ class TemplateSeeder extends Seeder
      */
     public function run(): void
     {
+        $tiers = TemplateTier::pluck('id', 'slug');
+
         $templates = [
             [
                 'name' => 'Classic Elegant',
@@ -19,8 +22,7 @@ class TemplateSeeder extends Seeder
                 'component_slug' => 'classic-elegant',
                 'preview_url' => 'https://example.com/templates/classic-elegant',
                 'category' => 'classic',
-                'is_premium' => false,
-                'price' => null,
+                'tier_id' => $tiers['free'],
                 'status' => 'active',
             ],
             [
@@ -29,8 +31,7 @@ class TemplateSeeder extends Seeder
                 'component_slug' => 'javanese-elegant',
                 'preview_url' => 'https://example.com/templates/javanese-elegant',
                 'category' => 'javanese',
-                'is_premium' => true,
-                'price' => 100000,
+                'tier_id' => $tiers['exclusive'],
                 'status' => 'active',
             ],
             [
@@ -39,8 +40,7 @@ class TemplateSeeder extends Seeder
                 'component_slug' => 'mini-game',
                 'preview_url' => 'https://example.com/templates/mini-game',
                 'category' => 'game',
-                'is_premium' => true,
-                'price' => 150000,
+                'tier_id' => $tiers['signature'],
                 'status' => 'active',
             ],
         ];

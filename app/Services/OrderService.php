@@ -25,41 +25,52 @@ class OrderService
     }
 
     /**
-     * Premium templates require a paid order before the invitation may be
-     * published. Free templates are always allowed.
+     * Templates are priced by tier: a free tier never needs an order.
      */
     public function templateRequiresPayment(Invitation $invitation): bool
     {
-        return (bool) $invitation->template?->is_premium;
+        return (bool) $invitation->template?->requiresPayment();
     }
 
+    /**
+     * A paid order for tier level N unlocks every template with level <= N,
+     * so a customer who already paid for Exclusive stays published when they
+     * switch to Signature or a free template.
+     */
     public function isPaidForCurrentTemplate(Invitation $invitation): bool
     {
         if (! $this->templateRequiresPayment($invitation)) {
             return true;
         }
 
-        return $this->orders->hasPaidOrderFor($invitation, $invitation->template_id);
+        return $this->orders->hasPaidOrderAtLevel(
+            $invitation,
+            (int) $invitation->template->tier->level
+        );
     }
 
     /**
-     * Create the pending order when a premium template is selected.
-     * Free templates never create an order.
+     * Keep exactly one pending order in step with the selected template.
+     * No order is needed when the tier is free or already paid for.
      */
     public function syncPendingOrderFor(Invitation $invitation): ?Order
     {
+        $invitation->loadMissing('template.tier');
+
         $template = $invitation->template;
 
-        if (! $template || ! $template->is_premium) {
+        if (! $template) {
             return null;
         }
 
-        // Already paid for this exact template: nothing to create.
-        if ($this->orders->hasPaidOrderFor($invitation, $template->id)) {
+        if (! $template->requiresPayment()
+            || $this->orders->hasPaidOrderAtLevel($invitation, (int) $template->tier->level)) {
+            $this->orders->expirePending($invitation);
+
             return null;
         }
 
-        return $this->orders->firstOrCreatePending($invitation, $template);
+        return $this->orders->syncPending($invitation, $template);
     }
 
     /**

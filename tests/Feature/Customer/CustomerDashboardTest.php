@@ -8,10 +8,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\CreatesTemplateTiers;
 use Tests\TestCase;
 
 class CustomerDashboardTest extends TestCase
 {
+    use CreatesTemplateTiers;
     use RefreshDatabase;
 
     public function test_guest_is_redirected_to_login(): void
@@ -174,6 +176,7 @@ class CustomerDashboardTest extends TestCase
     public function test_create_page_exposes_active_templates_with_thumbnail_and_price(): void
     {
         $customer = $this->makeUser('customer');
+        $tier = $this->paidTier(1, 150000, 'signature');
         $this->makeTemplate([
             'name' => 'Premium One',
             'slug' => 'premium-one',
@@ -181,8 +184,7 @@ class CustomerDashboardTest extends TestCase
             'thumbnail' => 'template-thumbnails/premium-one.jpg',
             'preview_url' => 'https://example.com/preview/premium-one',
             'category' => 'javanese',
-            'is_premium' => true,
-            'price' => 150000,
+            'tier_id' => $tier->id,
         ]);
         $this->makeTemplate([
             'name' => 'Hidden One',
@@ -201,7 +203,33 @@ class CustomerDashboardTest extends TestCase
                 ->where('templates.0.thumbnail', 'template-thumbnails/premium-one.jpg')
                 ->where('templates.0.preview_url', 'https://example.com/preview/premium-one')
                 ->where('templates.0.category', 'javanese')
-                ->where('templates.0.is_premium', true));
+                ->where('templates.0.tier.name', 'Signature')
+                ->where('templates.0.tier.level', 1)
+                ->where('templates.0.tier.price', '150000.00'));
+    }
+
+    public function test_templates_in_an_inactive_tier_are_hidden_from_customers(): void
+    {
+        $customer = $this->makeUser('customer');
+        $inactive = $this->makeTier([
+            'slug' => 'retired',
+            'name' => 'Retired',
+            'level' => 9,
+            'price' => 100000,
+            'is_active' => false,
+        ]);
+
+        $this->makeTemplate([
+            'name' => 'Retired One',
+            'slug' => 'retired-one',
+            'component_slug' => 'retired-one',
+            'tier_id' => $inactive->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->get('/invitation/create')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('templates', 0));
     }
 
     public function test_edit_page_exposes_current_template_and_active_templates(): void
@@ -501,6 +529,7 @@ class CustomerDashboardTest extends TestCase
             'slug' => 'classic-elegant',
             'component_slug' => 'classic-elegant',
             'status' => 'active',
+            'tier_id' => $this->freeTier()->id,
         ], $overrides));
     }
 

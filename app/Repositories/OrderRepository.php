@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\Invitation;
 use App\Models\Order;
 use App\Models\Template;
+use App\Models\TemplateTier;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class OrderRepository
@@ -25,46 +26,96 @@ class OrderRepository
     }
 
     /**
-     * True when the invitation has a paid order for the given template.
+     * True when the invitation has a paid order at or above the given tier
+     * level. Paying for a tier unlocks every template in that tier and below.
      */
-    public function hasPaidOrderFor(Invitation $invitation, ?int $templateId): bool
+    public function hasPaidOrderAtLevel(Invitation $invitation, int $level): bool
     {
-        if ($templateId === null) {
-            return false;
-        }
-
         return Order::query()
             ->where('invitation_id', $invitation->id)
-            ->where('template_id', $templateId)
             ->where('status', 'paid')
+            ->where('tier_level', '>=', $level)
             ->exists();
     }
 
     /**
-     * Create the pending order for a premium template choice, without
-     * duplicating an existing unpaid order for the same invitation+template.
+     * Highest tier level the invitation has actually paid for, if any.
      */
-    public function firstOrCreatePending(Invitation $invitation, Template $template): Order
+    public function highestPaidLevel(Invitation $invitation): ?int
     {
-        $order = Order::query()->firstOrCreate(
-            [
-                'invitation_id' => $invitation->id,
-                'template_id' => $template->id,
-                'status' => 'pending',
-            ],
-            [
-                'user_id' => $invitation->user_id,
-                'amount' => $template->price ?? 0,
-            ]
-        );
+        $level = Order::query()
+            ->where('invitation_id', $invitation->id)
+            ->where('status', 'paid')
+            ->max('tier_level');
 
-        // A previously failed/expired order should be reusable rather than
-        // piling up new rows on every template switch.
-        if (! $order->wasRecentlyCreated) {
-            $order->update(['amount' => $template->price ?? 0]);
+        return $level === null ? null : (int) $level;
+    }
+
+    /**
+     * Keep a single pending order per invitation and point it at the chosen
+     * template, so switching tiers does not pile up stale unpaid rows.
+     */
+    public function syncPending(Invitation $invitation, Template $template): Order
+    {
+        $tier = $template->tier;
+
+        $values = [
+            'template_id' => $template->id,
+            'tier_name' => $tier?->name,
+            'tier_level' => $tier?->level,
+            'amount' => $tier?->price ?? 0,
+        ];
+
+        $pending = Order::query()
+            ->where('invitation_id', $invitation->id)
+            ->where('status', 'pending')
+            ->latest('id')
+            ->first();
+
+        if ($pending) {
+            $pending->update($values);
+
+            return $pending->refresh();
         }
 
-        return $order;
+        return Order::create(array_merge($values, [
+            'user_id' => $invitation->user_id,
+            'invitation_id' => $invitation->id,
+            'status' => 'pending',
+        ]));
+    }
+
+    /**
+     * Drop unpaid rows for invitations that no longer need one.
+     */
+    public function expirePending(Invitation $invitation): void
+    {
+        Order::query()
+            ->where('invitation_id', $invitation->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'expired']);
+    }
+
+    /**
+     * A tier price change must reach unpaid orders, but never paid ones:
+     * those already store the amount that was actually charged.
+     */
+    public function refreshPendingForTier(TemplateTier $tier): void
+    {
+        $templateIds = Template::where('tier_id', $tier->id)->pluck('id');
+
+        if ($templateIds->isEmpty()) {
+            return;
+        }
+
+        Order::query()
+            ->whereIn('template_id', $templateIds)
+            ->where('status', 'pending')
+            ->update([
+                'amount' => $tier->price,
+                'tier_name' => $tier->name,
+                'tier_level' => $tier->level,
+            ]);
     }
 
     /**

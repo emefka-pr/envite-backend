@@ -11,29 +11,36 @@ class TemplateRepository
 {
     public function getActive(): Collection
     {
-        return Template::where('status', 'active')
-            ->orderBy('is_premium')
-            ->orderBy('name')
+        return Template::query()
+            ->with('tier:id,name,slug,level,price,description')
+            ->where('status', 'active')
+            ->whereHas('tier', fn ($query) => $query->where('is_active', true))
             ->get([
                 'id',
                 'name',
                 'slug',
                 'category',
-                'is_premium',
-                'price',
+                'tier_id',
                 'thumbnail',
                 'preview_url',
-            ]);
+            ])
+            ->sortBy([
+                ['tier.level', 'asc'],
+                ['name', 'asc'],
+            ])
+            ->values();
     }
 
     public function paginate(int $perPage = 10): LengthAwarePaginator
     {
-        return Template::orderByDesc('created_at')->paginate($perPage);
+        return Template::with('tier:id,name,level,price')
+            ->orderByDesc('created_at')
+            ->paginate($perPage);
     }
 
     public function find(int $id): ?Template
     {
-        return Template::find($id);
+        return Template::with('tier')->find($id);
     }
 
     public function slugExists(string $slug): bool

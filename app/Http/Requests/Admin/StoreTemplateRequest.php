@@ -20,8 +20,7 @@ class StoreTemplateRequest extends FormRequest
             'thumbnail' => ['nullable', 'image', 'max:5120'],
             'preview_url' => ['nullable', 'url'],
             'category' => ['nullable', 'string', 'max:255'],
-            'is_premium' => ['required', 'boolean'],
-            'price' => ['nullable', 'numeric', 'min:0', 'required_if:is_premium,true'],
+            'tier_id' => ['required', 'integer', 'exists:template_tiers,id'],
             'status' => ['required', 'in:active,inactive'],
         ];
     }

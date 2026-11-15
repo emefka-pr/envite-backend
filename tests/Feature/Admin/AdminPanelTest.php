@@ -10,10 +10,12 @@ use App\Services\UserService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\CreatesTemplateTiers;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
 {
+    use CreatesTemplateTiers;
     use RefreshDatabase;
 
     public function test_guest_is_redirected_to_login(): void
@@ -32,7 +34,7 @@ class AdminPanelTest extends TestCase
     {
         $admin = $this->makeUser('admin', 'admin@example.com');
 
-        foreach (['/admin', '/admin/templates', '/admin/templates/create', '/admin/invitations', '/admin/users', '/admin/orders'] as $url) {
+        foreach (['/admin', '/admin/templates', '/admin/templates/create', '/admin/tiers', '/admin/tiers/create', '/admin/invitations', '/admin/users', '/admin/orders'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
     }
@@ -59,7 +61,7 @@ class AdminPanelTest extends TestCase
             'name' => 'Rustic Garden',
             'component_slug' => 'rustic-garden',
             'category' => 'rustic',
-            'is_premium' => '0',
+            'tier_id' => $this->paidTier()->id,
             'status' => 'active',
         ]);
 
@@ -68,6 +70,7 @@ class AdminPanelTest extends TestCase
         $this->assertDatabaseHas('templates', [
             'name' => 'Rustic Garden',
             'slug' => 'rustic-garden',
+            'tier_id' => $this->paidTier()->id,
         ]);
     }
 
@@ -81,14 +84,13 @@ class AdminPanelTest extends TestCase
             'slug' => $template->slug,
             'component_slug' => $template->component_slug,
             'category' => 'classic',
-            'is_premium' => '1',
-            'price' => '150000',
+            'tier_id' => $this->paidTier(2, 250000, 'exclusive')->id,
             'status' => 'active',
         ])->assertRedirect(route('admin.templates.index'));
 
         $this->assertDatabaseHas('templates', [
             'id' => $template->id,
-            'is_premium' => true,
+            'tier_id' => $this->paidTier(2, 250000, 'exclusive')->id,
             'status' => 'active',
         ]);
     }
@@ -425,6 +427,7 @@ class AdminPanelTest extends TestCase
             'slug' => 'classic-elegant',
             'component_slug' => 'classic-elegant',
             'status' => 'active',
+            'tier_id' => $this->freeTier()->id,
         ], $overrides));
     }
 

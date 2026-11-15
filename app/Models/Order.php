@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'user_id',
     'invitation_id',
     'template_id',
+    'tier_name',
+    'tier_level',
     'amount',
     'status',
     'payment_method',
@@ -21,6 +23,7 @@ class Order extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'tier_level' => 'integer',
             'paid_at' => 'datetime',
         ];
     }

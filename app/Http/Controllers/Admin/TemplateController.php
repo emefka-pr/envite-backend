@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTemplateRequest;
 use App\Http\Requests\Admin\UpdateTemplateRequest;
 use App\Services\TemplateService;
+use App\Services\TemplateTierService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -14,7 +15,8 @@ use Inertia\Response;
 class TemplateController extends Controller
 {
     public function __construct(
-        protected TemplateService $templateService
+        protected TemplateService $templateService,
+        protected TemplateTierService $templateTierService
     ) {}
 
     public function index(): Response
@@ -26,7 +28,9 @@ class TemplateController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('admin/templates/create');
+        return Inertia::render('admin/templates/create', [
+            'tiers' => $this->templateTierService->options(),
+        ]);
     }
 
     public function store(StoreTemplateRequest $request): RedirectResponse
@@ -54,11 +58,17 @@ class TemplateController extends Controller
                 'component_slug' => $template->component_slug,
                 'preview_url' => $template->preview_url,
                 'category' => $template->category,
-                'is_premium' => $template->is_premium,
-                'price' => $template->price,
+                'tier_id' => $template->tier_id,
+                'tier' => $template->tier ? [
+                    'id' => $template->tier->id,
+                    'name' => $template->tier->name,
+                    'level' => $template->tier->level,
+                    'price' => $template->tier->price,
+                ] : null,
                 'status' => $template->status,
                 'thumbnail' => $template->thumbnail,
             ],
+            'tiers' => $this->templateTierService->options(),
         ]);
     }
 

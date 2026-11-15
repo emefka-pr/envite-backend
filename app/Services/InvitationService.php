@@ -92,7 +92,7 @@ class InvitationService
 
         $this->invitations->update($invitation, $data);
 
-        $invitation = $invitation->refresh()->load('template');
+        $invitation = $invitation->refresh()->load('template.tier');
 
         // A premium template selected here needs a pending order to pay.
         $this->orders->syncPendingOrderFor($invitation);

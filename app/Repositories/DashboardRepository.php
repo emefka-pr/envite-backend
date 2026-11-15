@@ -11,7 +11,7 @@ class DashboardRepository
 {
     public function getCustomerMetrics(User $user): array
     {
-        $invitation = $user->invitations()->with('template')->first();
+        $invitation = $user->invitations()->with('template.tier')->first();
 
         if (! $invitation) {
             return [
@@ -59,7 +59,7 @@ class DashboardRepository
                 'opened_count' => $invitation->guests()->whereNotNull('first_opened_at')->count(),
                 // Signed draft link: works before publishing and never counts as an open.
                 'draft_preview_url' => $this->draftPreviewUrl($invitation),
-                'requires_payment' => $invitation->template?->is_premium
+                'requires_payment' => $invitation->template?->requiresPayment()
                     && ! app(OrderService::class)->isPaidForCurrentTemplate($invitation),
             ],
             'view_count' => $invitation->view_count,

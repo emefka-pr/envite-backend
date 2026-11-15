@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(TemplateTierSeeder::class);
         $this->call(TemplateSeeder::class);
 
         $admin = User::create([
