@@ -112,6 +112,7 @@ export default function AdminOrdersPage({ orders, filter }: OrdersPageProps) {
                 <tr className="border-b text-left text-muted-foreground">
                   <th className="pb-3 pr-4 font-medium">Customer</th>
                   <th className="pb-3 pr-4 font-medium">Template</th>
+                  <th className="pb-3 pr-4 font-medium">Tier</th>
                   <th className="pb-3 pr-4 font-medium">Amount</th>
                   <th className="pb-3 pr-4 font-medium">Status</th>
                   <th className="pb-3 pr-4 font-medium">Method</th>
@@ -125,6 +126,7 @@ export default function AdminOrdersPage({ orders, filter }: OrdersPageProps) {
                   <tr key={order.id} className="border-b last:border-0">
                     <td className="py-3 pr-4 font-medium">{order.user_name ?? '—'}</td>
                     <td className="py-3 pr-4">{order.template_name ?? '—'}</td>
+                    <td className="py-3 pr-4">{order.tier_name ?? '—'}</td>
                     <td className="py-3 pr-4">Rp {order.amount}</td>
                     <td className="py-3 pr-4">
                       <Badge variant={statusBadgeVariant[order.status]}>
@@ -141,7 +143,7 @@ export default function AdminOrdersPage({ orders, filter }: OrdersPageProps) {
                 ))}
                 {orders.data.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                    <td colSpan={9} className="py-8 text-center text-muted-foreground">
                       No orders found.
                     </td>
                   </tr>

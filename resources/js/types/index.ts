@@ -9,13 +9,26 @@ export interface User {
   phone?: string | null
 }
 
+export interface TemplateTierInfo {
+  id: number
+  name: string
+  slug: string
+  level: number
+  price: string
+  description?: string | null
+}
+
+export interface TemplateTierRow extends TemplateTierInfo {
+  is_active: boolean
+  templates_count?: number
+}
+
 export interface TemplateOption {
   id: number
   name: string
   slug: string
   category?: string | null
-  is_premium: boolean
-  price?: string | null
+  tier: TemplateTierInfo
   thumbnail?: string | null
   preview_url?: string | null
 }
@@ -65,8 +78,8 @@ export interface TemplateRow {
   component_slug: string
   preview_url?: string | null
   category?: string | null
-  is_premium: boolean
-  price?: string | null
+  tier_id: number
+  tier?: TemplateTierInfo | null
   status: 'active' | 'inactive'
   thumbnail?: string | null
 }
@@ -96,6 +109,7 @@ export interface AdminOrderRow {
   id: number
   user_name?: string | null
   template_name?: string | null
+  tier_name?: string | null
   amount: string
   status: 'pending' | 'paid' | 'failed' | 'expired'
   payment_method?: string | null
@@ -145,8 +159,7 @@ export interface InvitationData {
     id: number
     name: string
     thumbnail?: string | null
-    is_premium?: boolean
-    price?: string | null
+    tier?: TemplateTierInfo | null
   } | null
 }
 

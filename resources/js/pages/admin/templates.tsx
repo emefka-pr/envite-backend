@@ -55,7 +55,7 @@ export default function AdminTemplatesPage({ templates }: TemplatesPageProps) {
                                     <th className="pb-3 pr-4 font-medium">Name</th>
                                     <th className="pb-3 pr-4 font-medium">Slug</th>
                                     <th className="pb-3 pr-4 font-medium">Category</th>
-                                    <th className="pb-3 pr-4 font-medium">Premium</th>
+                                    <th className="pb-3 pr-4 font-medium">Tier</th>
                                     <th className="pb-3 pr-4 font-medium">Price</th>
                                     <th className="pb-3 pr-4 font-medium">Status</th>
                                     <th className="pb-3 font-medium">Action</th>
@@ -68,11 +68,15 @@ export default function AdminTemplatesPage({ templates }: TemplatesPageProps) {
                                         <td className="py-3 pr-4 font-mono text-xs">{t.slug}</td>
                                         <td className="py-3 pr-4">{t.category ?? '—'}</td>
                                         <td className="py-3 pr-4">
-                                            <Badge variant={t.is_premium ? 'default' : 'secondary'}>
-                                                {t.is_premium ? 'Premium' : 'Free'}
+                                            <Badge variant={t.tier && Number(t.tier.price) > 0 ? 'default' : 'secondary'}>
+                                                {t.tier?.name ?? '—'}
                                             </Badge>
                                         </td>
-                                        <td className="py-3 pr-4">{t.price ? `Rp ${t.price}` : '—'}</td>
+                                        <td className="py-3 pr-4">
+                                            {t.tier && Number(t.tier.price) > 0
+                                                ? `Rp ${Number(t.tier.price).toLocaleString('id-ID')}`
+                                                : 'Gratis'}
+                                        </td>
                                         <td className="py-3 pr-4">
                                             <Badge variant={t.status === 'active' ? 'default' : 'outline'}>
                                                 {t.status}

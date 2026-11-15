@@ -8,24 +8,26 @@ import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AlertCircle } from 'lucide-react'
-import type { TemplateRow } from '@/types'
+import type { TemplateRow, TemplateTierInfo } from '@/types'
 
 interface EditPageProps {
   template: TemplateRow
+  tiers: TemplateTierInfo[]
 }
 
-export default function AdminTemplateEditPage({ template }: EditPageProps) {
+export default function AdminTemplateEditPage({ template, tiers }: EditPageProps) {
   const { data, setData, put, processing, errors } = useForm({
     name: template.name,
     slug: template.slug,
     component_slug: template.component_slug,
     preview_url: template.preview_url ?? '',
     category: template.category ?? '',
-    is_premium: template.is_premium,
-    price: template.price ?? '',
+    tier_id: String(template.tier_id),
     status: template.status,
     thumbnail: null as File | null,
   })
+
+  const selectedTier = tiers.find((tier) => String(tier.id) === data.tier_id)
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -145,32 +147,28 @@ export default function AdminTemplateEditPage({ template }: EditPageProps) {
               {errors.thumbnail && <p className="text-xs text-destructive">{errors.thumbnail}</p>}
             </div>
 
-            <div className="flex items-center gap-2">
-              <input
-                id="is_premium"
-                type="checkbox"
-                checked={data.is_premium}
-                onChange={(e) => setData('is_premium', e.target.checked)}
-                className="h-4 w-4 rounded border-input"
+            <div className="space-y-3">
+              <Label htmlFor="tier_id">Tier</Label>
+              <Combobox
+                id="tier_id"
+                value={data.tier_id}
+                onChange={(v) => setData('tier_id', v)}
                 disabled={processing}
+                searchable={false}
+                options={tiers.map((tier) => ({
+                  value: String(tier.id),
+                  label: `${tier.name} — ${
+                    Number(tier.price) > 0 ? `Rp ${Number(tier.price).toLocaleString('id-ID')}` : 'Gratis'
+                  }`,
+                }))}
               />
-              <Label htmlFor="is_premium" className="font-normal">Premium template</Label>
+              {errors.tier_id && <p className="text-xs text-destructive">{errors.tier_id}</p>}
+              <p className="text-xs text-muted-foreground">
+                {selectedTier
+                  ? selectedTier.description ?? 'Tier menentukan harga template.'
+                  : 'Pilih tier untuk menentukan harga template.'}
+              </p>
             </div>
-
-            {data.is_premium && (
-              <div className="space-y-3">
-                <Label htmlFor="price">Price (Rp)</Label>
-                <Input
-                  id="price"
-                  type="number"
-                  min="0"
-                  value={data.price}
-                  onChange={(e) => setData('price', e.target.value)}
-                  error={errors.price}
-                  disabled={processing}
-                />
-              </div>
-            )}
 
             <Button type="submit" className="w-full sm:col-span-2" loading={processing}>
               Save Changes

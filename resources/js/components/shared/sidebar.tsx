@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react'
 import { cn } from '@/lib/utils'
-import { getNavItems } from '@/lib/navigation'
+import { getNavItems, isNavItemActive } from '@/lib/navigation'
 import type { InertiaSharedProps } from '@/types'
 
 interface SidebarProps {
@@ -35,7 +35,7 @@ export function Sidebar({ currentPath = '/dashboard', collapsed = false }: Sideb
             <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
                 {navItems.map((item) => {
                     const Icon = item.icon
-                    const isActive = currentPath === item.href
+                    const isActive = isNavItemActive(item, currentPath)
                     return (
                         <Link
                             key={item.title}

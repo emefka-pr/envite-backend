@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, usePage } from '@inertiajs/react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getNavItems } from '@/lib/navigation'
+import { getNavItems, isNavItemActive } from '@/lib/navigation'
 import type { InertiaSharedProps } from '@/types'
 
 interface MobileSidebarProps {
@@ -69,7 +69,7 @@ export function MobileSidebar({ open, onClose, currentPath = '/dashboard' }: Mob
                 <nav className="px-3 py-4 space-y-1">
                     {navItems.map((item) => {
                         const Icon = item.icon
-                        const isActive = currentPath === item.href
+                        const isActive = isNavItemActive(item, currentPath)
                         return (
                             <Link
                                 key={item.title}
