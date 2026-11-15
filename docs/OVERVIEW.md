@@ -87,11 +87,12 @@ app/
 | Tabel | Kolom penting |
 |---|---|
 | `users` | `name`, `email`, `password`, `role` (`admin`\|`customer`), `phone`, `status` (`active`\|`inactive`\|`suspended`) |
-| `templates` | `name`, `slug`, `component_slug`, `thumbnail`, `preview_url`, `category`, `is_premium`, `price`, `status` |
+| `templates` | `name`, `slug`, `component_slug`, `thumbnail`, `preview_url`, `category`, `tier_id`, `status` |
+| `template_tiers` | `name`, `slug`, `level` (unique), `price`, `description`, `is_active` |
 | `invitations` | `user_id`, `template_id`, `slug`, nama & nickname pengantin, `akad_date/location`, `resepsi_date/location`, `location_map_url`, `cover_image`, `gallery` (JSON), `story`, `music_url`, `gift_accounts` (JSON), `gift_address`, `is_published`, `expired_at`, `view_count` |
 | `guests` | `invitation_id`, `name`, `slug_code` (16 char, unique), `is_attending` |
 | `rsvps` | `invitation_id`, `guest_id`, `name`, `attendance` (`hadir`\|`tidak_hadir`\|`ragu`), `guests` (1–20), `message` |
-| `orders` | `user_id`, `invitation_id`, `template_id`, `amount`, `status`, `payment_method`, `paid_at` |
+| `orders` | `user_id`, `invitation_id`, `template_id`, `tier_name`, `tier_level`, `amount`, `status`, `payment_method`, `paid_at` |
 
 **Relasi:** `User → hasMany Invitation/Order` · `Template → hasMany Invitation` ·
 `Invitation → belongsTo User/Template, hasMany Guest/Rsvp` ·
@@ -110,7 +111,7 @@ app/
 |---|---|
 | Admin | `admin@example.com` / `password` |
 | Customer | `customer@example.com` / `password` |
-| Template | `classic-elegant` (gratis), `javanese-elegant` (premium 100k), `mini-game` (premium 150k) |
+| Template | `classic-elegant` (Gratis), `javanese-elegant` (Exclusive Rp 250.000), `mini-game` (Signature Rp 150.000) |
 | Undangan contoh | slug `budi-siti`, sudah published, lengkap dengan gift accounts |
 | Tamu contoh | 6 tamu dengan `slug_code` acak |
 
@@ -261,8 +262,10 @@ bukan HTML mentah dengan class hasil salin-tempel.
 8. **Timezone `Asia/Jakarta`** — waktu diketik customer disimpan dan ditampilkan
    kembali apa adanya di dashboard; `InvitationResource` men-serialisasi sebagai UTC
    sehingga browser WIB menampilkan jam dinding yang sama.
-9. **Template premium belum di-gate pembayaran** — `is_premium` dan `price` hanya
-   informasi tampilan. Tidak ada checkout, dan order tidak dibuat otomatis.
+9. **Template dikelompokkan per tier** — harga milik `template_tiers`
+   (Gratis/Signature/Exclusive); satu order `paid` level N membuka semua template
+   level ≤ N. Order `pending` dibuat otomatis saat memilih tier berbayar, dan
+   pembayaran dikonfirmasi manual oleh admin.
 10. **Guard rail admin** — admin tidak bisa mengubah role/status dirinya sendiri,
     tidak bisa men-demote atau men-suspend admin terakhir. Pelanggaran → error validasi
     per-field.
@@ -589,9 +592,9 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 
 ### Belum dikerjakan / diketahui terbatas
 
-- [ ] **Alur order & pembayaran** — tabel `orders` ada, panel admin read-only,
-      `task-feature/order-feature.md` masih placeholder. Butuh keputusan payment gateway.
-- [ ] **Gating template premium** — saat ini semua template gratis dipakai.
+- [ ] **Integrasi payment gateway** — order masih dikonfirmasi manual oleh admin
+      (`PUT /admin/orders/{order}/status`). `task-feature/order-feature.md` menunggu
+      keputusan provider.
 - [ ] **Field profil tambahan di API** — `groom_parents`, `bride_parents`,
       `groom_instagram`, `bride_instagram`, `milestones`, `venue_name`,
       `max_guests`, `game_map_url`. Mini-game memakai fallback/placeholder.

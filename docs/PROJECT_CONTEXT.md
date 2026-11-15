@@ -107,17 +107,28 @@ Admin panel login: `http://localhost:8000/admin` — only users with `role = adm
 | POST | `/invitation/guests/import` | customer | paste a list, max 500, duplicates skipped |
 | DELETE | `/invitation/guests/{guest}` | customer | remove own guest |
 
-### Orders & premium gating
+### Orders & template tiers
 
 | Method | Endpoint | Auth | Notes |
 |--------|----------|------|-------|
 | GET | `/admin/orders` | admin | filter by status |
 | PUT | `/admin/orders/{order}/status` | admin | mark `paid`/`failed`/`expired`/`pending` |
+| GET/POST | `/admin/tiers` | admin | list / create pricing tiers |
+| GET/PUT/DELETE | `/admin/tiers/{tier}` | admin | edit / delete a tier (edit form: `/admin/tiers/{tier}/edit`) |
 
-- A premium template cannot be published by a customer without a `paid` order
-  for that template; the admin publish route is the override.
-- Selecting a premium template creates one `pending` order (never duplicated).
-- Switching to an unpaid premium template unpublishes a live invitation.
+- Templates are priced by **tier**, not per template: `template_tiers` has
+  `name`, `slug`, `level` (unique), `price`, `description`, `is_active`.
+  Seeded tiers: Gratis (level 0, Rp 0), Signature (1, Rp 150.000),
+  Exclusive (2, Rp 250.000).
+- A `paid` order for tier level N unlocks every template with level ≤ N, so
+  one payment covers all templates in that tier and below.
+- A template whose tier has a price above the highest paid level cannot be
+  published; the admin publish route is the override.
+- Selecting such a template keeps exactly one `pending` order per invitation
+  (it is re-pointed, never duplicated). Switching to a free/already-paid
+  template marks the pending order `expired`.
+- Orders snapshot `tier_name` and `tier_level`; changing a tier price updates
+  unpaid orders only, never `paid` ones.
 
 ### Auth
 
@@ -179,7 +190,7 @@ Admin panel login: `http://localhost:8000/admin` — only users with `role = adm
 - **`GET /api/invitations/{slug}/guest/{code}` returns a safe subset** (`id`,
   `name`, `slug_code`, `is_attending`) — never `invitation_id` or timestamps.
 - **App timezone is `Asia/Jakarta`** (`APP_TIMEZONE`, default in `config/app.php`). Customers type wall-clock time into `DateTimeInput`; it is stored and rendered back unchanged in the dashboard. `InvitationResource` serializes datetimes as UTC (`10:00 WIB` → `03:00Z`), so a browser in WIB renders the original wall time. Changing this timezone reinterprets existing rows — reseed dev data with `migrate:fresh --seed`.
-- **Template selection is free for everyone** — premium templates are not gated by payment yet. `is_premium`/`price` are display-only. There is no checkout flow and `orders` are not created automatically.
+- **Templates are priced by tier** — `template_tiers` holds `name`, `slug`, `level` (unique), `price`, `description`, `is_active`; `templates.tier_id` is required and defaults to the free tier. A paid order at level N unlocks every template with level ≤ N. Admin confirms payment manually (no gateway yet); a pending order is created automatically when a customer picks an unlocked-by-nothing paid tier.
 - **Gift data is optional** — `invitations.gift_accounts` is a JSON array (max 4) of `{type: bank|ewallet, label?, bank_name, account_number, account_holder}`, plus `gift_address` (text). Empty rows are dropped in `UpdateInvitationRequest::prepareForValidation()`. Both fields are exposed by `InvitationResource` and rendered by `GiftSection.astro` only when at least one account or an address is present. Account numbers are strings so leading zeros survive.
 - **Customers can publish their own invitation** — `PUT /invitation/publish` (`customer.invitation.publish`, body `is_published: bool`) → `InvitationService::setPublishedForUser()`. Exposed on both the dashboard and `/invitation/edit`. The admin route remains for moderation.
 - **Expiry is enforced** — public endpoints (`show`, `showGuest`, `showWishes`, `storeRsvp`) all query `Invitation::publiclyVisible()`: `is_published = true` **and** `expired_at` null or `>= today`. The expiry date itself is inclusive.
@@ -290,8 +301,14 @@ Customers pick a template from a **card gallery**, not a plain dropdown.
 - Reusable components: `resources/js/features/templates/template-card.tsx` and `template-gallery.tsx` (grid + empty state, selected card highlighted with a check + ring).
 - `/invitation/create` renders the gallery, then the couple-name form.
 - `/invitation/edit` has a **Template** card showing the active template (thumbnail + name) and a **Change Template** button that reveals the gallery inline; saving sends `template_id` alone via `PUT /invitation`.
-- `TemplateRepository::getActive()` returns `id, name, slug, category, is_premium, price, thumbnail, preview_url` (free templates first), and is passed as `templates` to both pages.
+- `TemplateRepository::getActive()` returns active templates with their tier
+  (`id, name, slug, category, tier{id,name,slug,level,price}, thumbnail, preview_url`),
+  sorted by tier level then name, and is passed as `templates` to both pages.
+  Templates whose tier is inactive are excluded.
+- The gallery groups cards by tier; each group shows the tier name, its price
+  and description.
 - Thumbnails are served from `/storage/{path}`; the **Preview** button opens `preview_url` in a new tab (falls back to "Preview belum tersedia." when empty).
-- Template changes are allowed at any time. Switching to an **unpaid premium**
-  template unpublishes the invitation until an order is marked paid (R2).
+- Template changes are allowed at any time. Switching to a template whose tier
+  is not covered by a paid order unpublishes the invitation until the order is
+  marked paid (R2).
 

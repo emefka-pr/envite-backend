@@ -29,9 +29,9 @@ with Inertia.js + React (there is no separate admin framework such as Filament).
 app/
   Http/Controllers/Api/      # InvitationPublicController (guest API)
   Http/Controllers/Customer/ # Dashboard, Invitation, Guest, Rsvp
-  Http/Controllers/Admin/    # Dashboard, Invitation, Template, User, Order
+  Http/Controllers/Admin/    # Dashboard, Invitation, Template, TemplateTier, User, Order
   Http/Resources/            # InvitationResource (public-safe fields)
-  Models/                    # User, Template, Invitation, Guest, Rsvp, Order
+  Models/                    # User, Template, TemplateTier, Invitation, Guest, Rsvp, Order
   Policies/                  # InvitationPolicy
   Repositories/ Services/    # business logic (Route → Controller → Service → Repository)
 resources/js/pages/          # Inertia pages (auth, dashboard, invitation, admin, settings)
