@@ -610,6 +610,8 @@ npm run dev              # http://localhost:4321
 | `npm run build` | Build asset Inertia |
 | `npm run lint` | ESLint `resources/js` |
 | `php artisan route:list --except-vendor` | Daftar route |
+| `php artisan media:sync --from=public --to=r2 [--dry-run]` | Copy media lama ke disk baru (lihat §7.1) |
+| `php artisan images:reprocess [--dry-run]` | Konversi file lama ke WebP **dan** perbarui path di database |
 | `npm run astro check` | Type-check frontend |
 
 ### Kredensial dev
@@ -682,6 +684,7 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 | `tests/Feature/Customer/CustomerDashboardTest.php` | Halaman Inertia customer: dashboard, create, edit, ganti template, upload |
 | `tests/Feature/Customer/InvitationMediaTest.php` | Hapus cover & hapus satu foto galeri (termasuk penolakan lintas undangan) |
 | `tests/Feature/MediaStorageTest.php` | Disk media configurable: upload ke disk aktif, URL absolut di API publik, `media:sync` (copy/skip/dry-run), purge cache Cloudflare (aktif/nonaktif/chunking/gagal) |
+| `tests/Feature/ReprocessImagesTest.php` | `images:reprocess`: path cover/galeri/thumbnail ikut diperbarui, tidak menimpa `.webp` milik baris lain, dry-run tidak mengubah apa pun |
 | `tests/Feature/Customer/GuestTest.php` | CRUD tamu + link share |
 | `tests/Feature/Customer/RsvpTest.php` | Halaman RSVP customer: filter, pagination, ringkasan, isolasi kepemilikan |
 | `tests/Feature/Admin/AdminPanelTest.php` | Akses admin, kelola user (guard rail), template, undangan, detail RSVP |
