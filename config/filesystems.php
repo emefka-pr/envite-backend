@@ -17,6 +17,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Media Disk
+    |--------------------------------------------------------------------------
+    |
+    | Disk that holds user-uploaded images (invitation covers, gallery photos,
+    | template thumbnails). It is deliberately separate from the default disk:
+    | switching media to Cloudflare R2 must not move private app files.
+    |
+    | Supported values: "public" (local, served via the storage symlink) or
+    | "r2" (any S3-compatible bucket configured below).
+    |
+    */
+
+    'media_disk' => env('MEDIA_DISK', 'public'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |
@@ -57,6 +73,35 @@ return [
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => false,
+            'report' => false,
+        ],
+
+        /*
+         * Cloudflare R2 (S3-compatible). Selected with MEDIA_DISK=r2.
+         *
+         * - region is always "auto"; R2 derives placement from the bucket.
+         * - no "visibility": R2 has no per-object ACLs. Public read access is
+         *   granted once on the bucket through a custom domain, so sending
+         *   ACL headers would only risk a 501 from the API.
+         * - throw is true so a failed upload fails loudly. With the default
+         *   (false) a rejected PUT returns false and the database would store
+         *   a path to an object that does not exist.
+         */
+        'r2' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET'),
+            'url' => env('R2_URL'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => env('R2_USE_PATH_STYLE_ENDPOINT', false),
+            // AWS SDK ≥ 3.339 attaches a CRC32 checksum trailer to every PUT.
+            // R2 rejects those payloads, so only send a checksum when an
+            // operation actually requires one.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            'throw' => true,
             'report' => false,
         ],
 

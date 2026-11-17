@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\MediaDisk;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
@@ -51,8 +52,8 @@ class InvitationResource extends JsonResource
             'resepsi_location' => $this->resepsi_location,
             'venue_name' => $this->venue_name,
             'location_map_url' => $this->location_map_url,
-            'cover_image' => $this->cover_image,
-            'gallery' => $this->gallery,
+            'cover_image' => MediaDisk::url($this->cover_image),
+            'gallery' => MediaDisk::urls($this->gallery),
             'story' => $this->story,
             'music_url' => $this->music_url,
             'timezone' => $this->timezone ?: config('app.timezone'),

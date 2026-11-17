@@ -10,6 +10,7 @@ use App\Repositories\RsvpRepository;
 use App\Repositories\TemplateRepository;
 use App\Repositories\UserRepository;
 use App\Services\AuthService;
+use App\Services\CloudflareCache;
 use App\Services\DashboardService;
 use App\Services\GuestService;
 use App\Services\ImageUploadService;
@@ -49,6 +50,15 @@ class AppServiceProvider extends ServiceProvider
             new ImageManager(
                 new Driver
             )
+        ));
+
+        // Best-effort edge purge after a media delete; disabled when the zone
+        // and token are absent, which is the default for local storage.
+        $this->app->singleton(CloudflareCache::class, fn () => new CloudflareCache(
+            config('media.purge.zone_id'),
+            config('media.purge.token'),
+            (string) config('media.purge.endpoint'),
+            (int) config('media.purge.chunk', 30),
         ));
     }
 

@@ -1,6 +1,7 @@
 import { Check, ExternalLink, ImageOff } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useMediaUrl } from '@/lib/media'
 import { cn } from '@/lib/utils'
 import type { TemplateOption } from '@/types'
 
@@ -19,6 +20,8 @@ function formatPrice(price?: string | null): string | null {
 }
 
 export function TemplateCard({ template, selected, disabled = false, onSelect }: TemplateCardProps) {
+  const media = useMediaUrl()
+
   return (
     <div
       role="radio"
@@ -43,7 +46,7 @@ export function TemplateCard({ template, selected, disabled = false, onSelect }:
       <div className="relative aspect-[4/3] w-full overflow-hidden border-b bg-muted">
         {template.thumbnail ? (
           <img
-            src={`/storage/${template.thumbnail}`}
+            src={media(template.thumbnail) ?? undefined}
             alt={template.name}
             className="h-full w-full object-cover"
           />

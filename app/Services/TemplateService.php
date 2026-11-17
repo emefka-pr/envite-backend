@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\Template;
 use App\Repositories\TemplateRepository;
+use App\Support\MediaDisk;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class TemplateService
@@ -58,7 +58,7 @@ class TemplateService
         }
 
         if ($template->thumbnail) {
-            Storage::disk('public')->delete($template->thumbnail);
+            MediaDisk::forget($template->thumbnail);
             $template->thumbnail = null;
             $template->save();
         }
@@ -68,13 +68,17 @@ class TemplateService
 
     protected function storeThumbnail(Template $template, UploadedFile $file): string
     {
-        if ($template->thumbnail) {
-            Storage::disk('public')->delete($template->thumbnail);
-        }
+        // Same ordering as the cover upload: keep the old thumbnail until the
+        // replacement is safely stored, because a remote upload can fail.
+        $previous = $template->thumbnail;
 
         $path = $this->images->store($file, 'template-thumbnails', maxWidth: 1200, minWidth: 200);
         $template->thumbnail = $path;
         $template->save();
+
+        if ($previous) {
+            MediaDisk::forget($previous);
+        }
 
         return $path;
     }

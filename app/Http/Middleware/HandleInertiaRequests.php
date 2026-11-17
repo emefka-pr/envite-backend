@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\MediaDisk;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -21,6 +22,10 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // Where uploaded media is served from. Props keep raw paths so a
+            // gallery photo can still be deleted by path; the frontend joins
+            // them with this base (`mediaUrl()` in `lib/media.ts`).
+            'media_base_url' => MediaDisk::baseUrl(),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

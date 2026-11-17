@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\MediaDisk;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Intervention\Image\ImageManager;
@@ -26,7 +26,7 @@ class ImageUploadService
      *
      * @param  int  $maxWidth  Target width; images narrower than this are not upscaled.
      * @param  int  $minWidth  Reject images narrower than this (blurry in a hero).
-     * @return string The stored path, relative to the `public` disk.
+     * @return string The stored path, relative to the configured media disk.
      */
     public function store(
         UploadedFile $file,
@@ -56,7 +56,7 @@ class ImageUploadService
 
         $path = trim($directory, '/').'/'.Str::random(40).'.webp';
 
-        Storage::disk('public')->put($path, (string) $encoded);
+        MediaDisk::disk()->put($path, (string) $encoded, MediaDisk::writeOptions($path));
 
         return $path;
     }

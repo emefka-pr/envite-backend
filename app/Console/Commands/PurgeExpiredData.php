@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Invitation;
+use App\Support\MediaDisk;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -75,14 +75,12 @@ class PurgeExpiredData extends Command
 
     protected function purge(Invitation $invitation): void
     {
-        // Media first: the paths are about to be forgotten.
-        foreach ($invitation->gallery ?? [] as $path) {
-            Storage::disk('public')->delete($path);
-        }
-
-        if ($invitation->cover_image) {
-            Storage::disk('public')->delete($invitation->cover_image);
-        }
+        // Media first: the paths are about to be forgotten. One call so the
+        // edge purge is batched instead of one request per file.
+        MediaDisk::forget(array_merge(
+            $invitation->gallery ?? [],
+            $invitation->cover_image ? [$invitation->cover_image] : [],
+        ));
 
         $invitation->rsvps()->update([
             'name' => 'Tamu',

@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Support\MediaDisk;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 use Throwable;
@@ -21,7 +21,7 @@ class ReprocessImages extends Command
     {
         $manager = new ImageManager(new Driver);
         $dryRun = (bool) $this->option('dry-run');
-        $disk = Storage::disk('public');
+        $disk = MediaDisk::disk();
 
         $targets = [
             'invitations/covers' => (int) $this->option('cover-width'),
@@ -33,7 +33,10 @@ class ReprocessImages extends Command
         $skipped = 0;
 
         foreach ($targets as $directory => $maxWidth) {
-            if (! $disk->exists($directory)) {
+            // `directoryExists` rather than `exists`: on object storage a
+            // prefix is not an object, so `exists('invitations/covers')` is
+            // always false and the command would silently do nothing.
+            if (! $disk->directoryExists($directory)) {
                 continue;
             }
 
@@ -45,7 +48,9 @@ class ReprocessImages extends Command
                 }
 
                 try {
-                    $image = $manager->read($disk->path($path));
+                    // Read by contents, not `path()`: a remote disk has no
+                    // local path, and Intervention accepts raw image bytes.
+                    $image = $manager->read($disk->get($path));
                 } catch (Throwable) {
                     $this->warn("Unreadable, skipped: {$path}");
                     $skipped++;
@@ -67,8 +72,8 @@ class ReprocessImages extends Command
                     $image->scaleDown(width: $maxWidth);
                 }
 
-                $disk->put($target, (string) $image->toWebp(quality: 80));
-                $disk->delete($path);
+                $disk->put($target, (string) $image->toWebp(quality: 80), MediaDisk::writeOptions($target));
+                MediaDisk::forget($path);
 
                 $this->line("converted: {$path} → {$target}");
                 $processed++;

@@ -8,6 +8,7 @@ import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AlertCircle } from 'lucide-react'
+import { useMediaUrl } from '@/lib/media'
 import type { TemplateRow, TemplateTierInfo } from '@/types'
 
 interface EditPageProps {
@@ -16,6 +17,7 @@ interface EditPageProps {
 }
 
 export default function AdminTemplateEditPage({ template, tiers }: EditPageProps) {
+  const media = useMediaUrl()
   const { data, setData, put, processing, errors } = useForm({
     name: template.name,
     slug: template.slug,
@@ -132,7 +134,7 @@ export default function AdminTemplateEditPage({ template, tiers }: EditPageProps
               <Label htmlFor="thumbnail">Thumbnail</Label>
               {template.thumbnail && (
                 <img
-                  src={`/storage/${template.thumbnail}`}
+                  src={media(template.thumbnail) ?? undefined}
                   alt="Thumbnail"
                   className="mb-2 h-24 w-auto rounded-lg border object-cover"
                 />

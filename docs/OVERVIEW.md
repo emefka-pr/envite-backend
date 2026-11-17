@@ -50,7 +50,7 @@ Inertia yang di-render server Laravel.
 | Auth web | Session guard standar Laravel |
 | UI dashboard | Inertia.js v3 + React 19 + TypeScript + Tailwind CSS v4 + Vite 8 |
 | Database | MySQL (`wedding_invitation_v1`) |
-| Storage | Local disk `public` (`storage/app/public`, diakses via `/storage/...`) |
+| Storage | Media upload di disk yang bisa dipilih: `public` (default, `storage/app/public` via `/storage/...`) atau `r2` (Cloudflare R2 / S3-compatible). Lihat §7.1 |
 | Testing | PHPUnit 12 — **162 test, 735 assertion, semuanya lulus** |
 
 Sanctum dan Filament sudah dihapus dari dependency (`composer.json` bersih).
@@ -527,6 +527,71 @@ php artisan serve  # http://localhost:8000
 npm run dev:vite
 ```
 
+### 7.1 Media storage (opsional: Cloudflare R2)
+
+Semua gambar upload (cover, galeri, thumbnail template) ditulis ke disk
+`config('filesystems.media_disk')`, jadi pindah storage tidak perlu ubah kode.
+Default `MEDIA_DISK=public` — tidak ada yang berubah untuk instalasi biasa.
+
+Untuk memakai R2:
+
+1. Buat bucket di Cloudflare R2, aktifkan akses publik lewat custom domain
+   (mis. `media.example.com`). Jangan pakai `r2.dev` di production.
+2. Buat API token R2 (Access Key ID + Secret Access Key).
+3. Isi `.env`:
+
+   ```env
+   MEDIA_DISK=r2
+   R2_ACCESS_KEY_ID=...
+   R2_SECRET_ACCESS_KEY=...
+   R2_BUCKET=wedinv-media
+   R2_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com
+   R2_URL=https://media.example.com
+   R2_USE_PATH_STYLE_ENDPOINT=false
+   ```
+
+4. Pindahkan file lama (tidak wajib kalau data masih kosong):
+
+   ```bash
+   php artisan media:sync --from=public --to=r2 --dry-run   # lihat dulu
+   php artisan media:sync --from=public --to=r2
+   ```
+
+Catatan: R2 tidak mendukung ACL per objek, jadi akses publik diatur di level
+bucket/custom domain, bukan di config disk. `php artisan test` selalu memakai
+disk `public` (lihat `phpunit.xml`) sehingga tidak pernah menghubungi bucket.
+
+> **Jangan pakai `r2.dev` untuk produksi.** Selain di-rate-limit Cloudflare,
+> domain `*.r2.dev` di-*hijack* DNS oleh Internet Positif di Indonesia: resolver
+> (termasuk 1.1.1.1 dan 8.8.8.8) mengembalikan `internetpositif*.firstmedia.com`
+> sehingga request gambar timeout. Pakai custom domain yang terpasang di
+> Cloudflare sebagai `R2_URL`.
+
+> **Menghapus objek tidak menghapus cache edge.** Response membawa
+> `Cache-Control: immutable`, jadi Cloudflare menyimpan salinan hingga 1 tahun:
+> setelah `delete()`, URL lama masih bisa diakses dari cache. Aplikasi tidak lagi
+> menautkannya (path dihapus dari database) dan nama file acak 40 karakter, tapi
+> kalau butuh benar-benar hilang, purge URL tersebut lewat Cloudflare API.
+
+### 7.2 Purge cache saat foto dihapus (opsional)
+
+Kalau ingin foto yang dihapus langsung hilang dari edge, aktifkan purge otomatis:
+
+1. Cloudflare → **My Profile → API Tokens → Create Token**.
+2. Permission: **Zone → Cache Purge → Purge**. Zone Resources: `emefka-app.my.id`.
+3. Ambil **Zone ID** dari dashboard domain → **Overview** (kolom kanan).
+4. Isi `.env` lalu `php artisan config:clear`:
+
+   ```env
+   CLOUDFLARE_ZONE_ID=<zone id>
+   CLOUDFLARE_CACHE_PURGE_TOKEN=<token>
+   ```
+
+Kalau dua variabel itu kosong, fitur nonaktif dan tidak ada request keluar sama
+sekali. Purge bersifat *best effort*: kalau Cloudflare menolak atau timeout,
+penghapusan file dan kolom database tetap berhasil — kegagalannya hanya dicatat
+di log (`Cloudflare cache purge rejected/failed`).
+
 ### Frontend
 
 ```bash
@@ -616,6 +681,7 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 | `tests/Feature/CustomerInvitationTest.php` | API customer: create/update/upload, isolasi antar customer, 401 tanpa token, gift accounts, `music_url` |
 | `tests/Feature/Customer/CustomerDashboardTest.php` | Halaman Inertia customer: dashboard, create, edit, ganti template, upload |
 | `tests/Feature/Customer/InvitationMediaTest.php` | Hapus cover & hapus satu foto galeri (termasuk penolakan lintas undangan) |
+| `tests/Feature/MediaStorageTest.php` | Disk media configurable: upload ke disk aktif, URL absolut di API publik, `media:sync` (copy/skip/dry-run), purge cache Cloudflare (aktif/nonaktif/chunking/gagal) |
 | `tests/Feature/Customer/GuestTest.php` | CRUD tamu + link share |
 | `tests/Feature/Customer/RsvpTest.php` | Halaman RSVP customer: filter, pagination, ringkasan, isolasi kepemilikan |
 | `tests/Feature/Admin/AdminPanelTest.php` | Akses admin, kelola user (guard rail), template, undangan, detail RSVP |

@@ -179,6 +179,8 @@ export interface InertiaSharedProps extends Record<string, unknown> {
   auth: {
     user: User | null
   }
+  /** Origin that uploaded media is served from, e.g. `http://localhost:8000/storage`. */
+  media_base_url: string
   flash: {
     success?: string
     error?: string

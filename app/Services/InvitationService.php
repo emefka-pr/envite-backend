@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Repositories\InvitationRepository;
+use App\Support\MediaDisk;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class InvitationService
@@ -120,14 +120,17 @@ class InvitationService
             ]);
         }
 
-        // Replace, don't accumulate: drop the previous file from storage.
-        if ($invitation->cover_image) {
-            Storage::disk('public')->delete($invitation->cover_image);
-        }
+        // Write the new file first: with remote storage a failed upload throws,
+        // and the existing cover must not be lost in that case.
+        $previous = $invitation->cover_image;
 
         $path = $this->images->store($file, 'invitations/covers', maxWidth: 1600);
         $invitation->cover_image = $path;
         $invitation->save();
+
+        if ($previous) {
+            MediaDisk::forget($previous);
+        }
 
         return $path;
     }
@@ -143,7 +146,7 @@ class InvitationService
         }
 
         if ($invitation->cover_image) {
-            Storage::disk('public')->delete($invitation->cover_image);
+            MediaDisk::forget($invitation->cover_image);
         }
 
         $invitation->cover_image = null;
@@ -169,7 +172,7 @@ class InvitationService
             ]);
         }
 
-        Storage::disk('public')->delete($path);
+        MediaDisk::forget($path);
 
         $this->invitations->replaceGallery(
             $invitation,

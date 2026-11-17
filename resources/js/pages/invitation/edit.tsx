@@ -15,6 +15,7 @@ import { Separator } from '@/components/ui/separator'
 import { CheckCircle2, ImageOff, ImagePlus, LayoutTemplate, Trash2, Upload, XCircle } from 'lucide-react'
 import { TemplateGallery } from '@/features/templates/template-gallery'
 import { GiftAccountsField } from '@/features/invitation/gift-accounts-field'
+import { useMediaUrl } from '@/lib/media'
 import type { InvitationData, OrderInfo, TemplateOption } from '@/types'
 
 interface EditPageProps {
@@ -24,6 +25,7 @@ interface EditPageProps {
 }
 
 export default function InvitationEditPage({ invitation, templates, order }: EditPageProps) {
+    const media = useMediaUrl()
     const [changingTemplate, setChangingTemplate] = useState(false)
     const [publishing, setPublishing] = useState(false)
 
@@ -207,7 +209,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                         <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg border bg-muted">
                             {invitation.template?.thumbnail ? (
                                 <img
-                                    src={`/storage/${invitation.template.thumbnail}`}
+                                    src={media(invitation.template.thumbnail) ?? undefined}
                                     alt={invitation.template.name}
                                     className="h-full w-full object-cover"
                                 />
@@ -533,7 +535,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                         {invitation.cover_image && (
                             <div className="mb-4 flex items-start gap-3">
                                 <img
-                                    src={`/storage/${invitation.cover_image}`}
+                                    src={media(invitation.cover_image) ?? undefined}
                                     alt="Cover"
                                     className="h-40 w-auto rounded-lg border object-cover"
                                 />
@@ -585,7 +587,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                 {invitation.gallery.map((path) => (
                                     <div key={path} className="relative">
                                         <img
-                                            src={`/storage/${path}`}
+                                            src={media(path) ?? undefined}
                                             alt="Gallery"
                                             className="aspect-square w-full rounded-lg border object-cover"
                                         />
