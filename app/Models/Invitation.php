@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'venue_name',
     'location_map_url',
     'cover_image',
+    'groom_photo',
+    'bride_photo',
     'gallery',
     'story',
     'whatsapp_template',

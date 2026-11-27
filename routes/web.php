@@ -16,7 +16,7 @@ Route::get('/', function () {
     return redirect()->route($user->isAdmin() ? 'admin.dashboard' : 'dashboard');
 })->name('home');
 
-Route::middleware(['auth', 'role.customer'])->group(function () {
+Route::middleware(['auth', 'verified', 'role.customer'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('invitation/create', [InvitationController::class, 'create'])
@@ -33,6 +33,14 @@ Route::middleware(['auth', 'role.customer'])->group(function () {
         ->name('customer.invitation.cover');
     Route::delete('invitation/cover', [InvitationController::class, 'deleteCover'])
         ->name('customer.invitation.cover.destroy');
+    Route::post('invitation/groom-photo', [InvitationController::class, 'uploadGroomPhoto'])
+        ->name('customer.invitation.groom-photo');
+    Route::delete('invitation/groom-photo', [InvitationController::class, 'deleteGroomPhoto'])
+        ->name('customer.invitation.groom-photo.destroy');
+    Route::post('invitation/bride-photo', [InvitationController::class, 'uploadBridePhoto'])
+        ->name('customer.invitation.bride-photo');
+    Route::delete('invitation/bride-photo', [InvitationController::class, 'deleteBridePhoto'])
+        ->name('customer.invitation.bride-photo.destroy');
     Route::post('invitation/gallery', [InvitationController::class, 'uploadGallery'])
         ->name('customer.invitation.gallery');
     Route::delete('invitation/gallery/{path}', [InvitationController::class, 'destroyGallery'])

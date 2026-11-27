@@ -448,6 +448,33 @@ class InvitationTest extends TestCase
             ->assertJsonPath('gift_address', null);
     }
 
+    public function test_show_exposes_couple_photos(): void
+    {
+        $this->createInvitation([
+            'groom_photo' => 'invitations/couple/groom.webp',
+            'bride_photo' => 'invitations/couple/bride.webp',
+        ]);
+        $guest = $this->makeGuest();
+
+        $response = $this->getJson("/api/invitations/budi-siti?to={$guest->slug_code}");
+
+        $response->assertStatus(200)
+            ->assertJsonStructure(['groom_photo', 'bride_photo'])
+            ->assertJsonPath('groom_photo', 'http://localhost:8000/storage/invitations/couple/groom.webp')
+            ->assertJsonPath('bride_photo', 'http://localhost:8000/storage/invitations/couple/bride.webp');
+    }
+
+    public function test_show_returns_null_couple_photos_when_not_uploaded(): void
+    {
+        $this->createInvitation();
+        $guest = $this->makeGuest();
+
+        $this->getJson("/api/invitations/budi-siti?to={$guest->slug_code}")
+            ->assertStatus(200)
+            ->assertJsonPath('groom_photo', null)
+            ->assertJsonPath('bride_photo', null);
+    }
+
     protected function createInvitation(array $overrides = []): void
     {
         $user = User::create([

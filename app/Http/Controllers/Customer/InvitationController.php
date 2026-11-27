@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\SetInvitationPublishRequest;
 use App\Http\Requests\Customer\StoreInvitationRequest;
 use App\Http\Requests\Customer\UpdateInvitationRequest;
+use App\Http\Requests\Customer\UploadBridePhotoRequest;
 use App\Http\Requests\Customer\UploadCoverRequest;
 use App\Http\Requests\Customer\UploadGalleryRequest;
+use App\Http\Requests\Customer\UploadGroomPhotoRequest;
 use App\Repositories\TemplateRepository;
 use App\Services\InvitationService;
 use App\Services\OrderService;
@@ -66,6 +68,8 @@ class InvitationController extends Controller
                 'gift_accounts' => $invitation->gift_accounts ?? [],
                 'gift_address' => $invitation->gift_address,
                 'cover_image' => $invitation->cover_image,
+                'groom_photo' => $invitation->groom_photo,
+                'bride_photo' => $invitation->bride_photo,
                 'gallery' => $invitation->gallery ?? [],
                 'is_published' => $invitation->is_published,
                 'expired_at' => $invitation->expired_at?->format('Y-m-d'),
@@ -133,6 +137,34 @@ class InvitationController extends Controller
         $this->invitationService->deleteCover(request()->user());
 
         return back()->with('success', 'Cover removed.');
+    }
+
+    public function uploadGroomPhoto(UploadGroomPhotoRequest $request): RedirectResponse
+    {
+        $this->invitationService->uploadGroomPhoto($request->user(), $request->file('groom_photo'));
+
+        return back()->with('success', 'Foto mempelai pria uploaded successfully.');
+    }
+
+    public function uploadBridePhoto(UploadBridePhotoRequest $request): RedirectResponse
+    {
+        $this->invitationService->uploadBridePhoto($request->user(), $request->file('bride_photo'));
+
+        return back()->with('success', 'Foto mempelai wanita uploaded successfully.');
+    }
+
+    public function deleteGroomPhoto(): RedirectResponse
+    {
+        $this->invitationService->deleteGroomPhoto(request()->user());
+
+        return back()->with('success', 'Foto mempelai pria removed.');
+    }
+
+    public function deleteBridePhoto(): RedirectResponse
+    {
+        $this->invitationService->deleteBridePhoto(request()->user());
+
+        return back()->with('success', 'Foto mempelai wanita removed.');
     }
 
     public function destroyGallery(string $path): RedirectResponse

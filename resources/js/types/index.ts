@@ -7,6 +7,7 @@ export interface User {
   role: 'admin' | 'customer'
   status: 'active' | 'inactive' | 'suspended'
   phone?: string | null
+  email_verified_at?: string | null
 }
 
 export interface TemplateTierInfo {
@@ -153,6 +154,8 @@ export interface InvitationData {
   is_published?: boolean
   expired_at?: string | null
   cover_image?: string | null
+  groom_photo?: string | null
+  bride_photo?: string | null
   gallery: string[]
   requires_payment?: boolean
   template?: {
@@ -221,6 +224,25 @@ export interface AdminInvitationDetail {
   slug: string
   groom_name: string
   bride_name: string
+  groom_nickname?: string | null
+  bride_nickname?: string | null
+  groom_parents?: string | null
+  bride_parents?: string | null
+  akad_date?: string | null
+  akad_location?: string | null
+  resepsi_date?: string | null
+  resepsi_location?: string | null
+  venue_name?: string | null
+  location_map_url?: string | null
+  story?: string | null
+  music_url?: string | null
+  timezone?: string | null
+  gift_accounts?: GiftAccount[]
+  gift_address?: string | null
+  cover_image?: string | null
+  groom_photo?: string | null
+  bride_photo?: string | null
+  gallery?: string[]
   customer_name?: string | null
   customer_email?: string | null
   template_name?: string | null
@@ -228,4 +250,5 @@ export interface AdminInvitationDetail {
   view_count: number
   expired_at?: string | null
   guests_count: number
+  draft_preview_url?: string | null
 }

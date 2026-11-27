@@ -53,6 +53,8 @@ class InvitationResource extends JsonResource
             'venue_name' => $this->venue_name,
             'location_map_url' => $this->location_map_url,
             'cover_image' => MediaDisk::url($this->cover_image),
+            'groom_photo' => MediaDisk::url($this->groom_photo),
+            'bride_photo' => MediaDisk::url($this->bride_photo),
             'gallery' => MediaDisk::urls($this->gallery),
             'story' => $this->story,
             'music_url' => $this->music_url,

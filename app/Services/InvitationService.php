@@ -135,6 +135,74 @@ class InvitationService
         return $path;
     }
 
+    public function uploadGroomPhoto(User $user, UploadedFile $file): string
+    {
+        return $this->replaceCouplePhoto($user, $file, 'groom_photo', 'groom_photo');
+    }
+
+    public function uploadBridePhoto(User $user, UploadedFile $file): string
+    {
+        return $this->replaceCouplePhoto($user, $file, 'bride_photo', 'bride_photo');
+    }
+
+    public function deleteGroomPhoto(User $user): void
+    {
+        $this->deleteCouplePhoto($user, 'groom_photo');
+    }
+
+    public function deleteBridePhoto(User $user): void
+    {
+        $this->deleteCouplePhoto($user, 'bride_photo');
+    }
+
+    protected function replaceCouplePhoto(User $user, UploadedFile $file, string $column, string $errorKey): string
+    {
+        $invitation = $this->invitations->findByUser($user);
+
+        if (! $invitation) {
+            throw ValidationException::withMessages([
+                'invitation' => ['Invitation not found.'],
+            ]);
+        }
+
+        // Write the new file first: with remote storage a failed upload throws,
+        // and the existing photo must not be lost in that case.
+        $previous = $invitation->{$column};
+
+        $path = $this->images->store(
+            $file,
+            'invitations/couple',
+            maxWidth: 1200,
+            minWidth: 400
+        );
+        $invitation->{$column} = $path;
+        $invitation->save();
+
+        if ($previous) {
+            MediaDisk::forget($previous);
+        }
+
+        return $path;
+    }
+
+    protected function deleteCouplePhoto(User $user, string $column): void
+    {
+        $invitation = $this->invitations->findByUser($user);
+
+        if (! $invitation) {
+            throw ValidationException::withMessages([
+                'invitation' => ['Invitation not found.'],
+            ]);
+        }
+
+        if ($invitation->{$column}) {
+            MediaDisk::forget($invitation->{$column});
+        }
+
+        $invitation->{$column} = null;
+        $invitation->save();
+    }
+
     public function deleteCover(User $user): void
     {
         $invitation = $this->invitations->findByUser($user);

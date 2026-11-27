@@ -148,6 +148,80 @@ class CustomerDashboardTest extends TestCase
         $this->assertContains('invitations/gallery/old.jpg', $updated->gallery);
     }
 
+    public function test_customer_can_upload_groom_and_bride_photos_via_web(): void
+    {
+        Storage::fake('public');
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)->post('/invitation/groom-photo', [
+            'groom_photo' => UploadedFile::fake()->image('groom.jpg', 1000, 1200),
+        ])->assertRedirect();
+
+        $this->actingAs($customer)->post('/invitation/bride-photo', [
+            'bride_photo' => UploadedFile::fake()->image('bride.jpg', 1000, 1200),
+        ])->assertRedirect();
+
+        $invitation = Invitation::where('user_id', $customer->id)->first();
+        $this->assertStringStartsWith('invitations/couple/', $invitation->groom_photo);
+        $this->assertStringStartsWith('invitations/couple/', $invitation->bride_photo);
+        Storage::disk('public')->assertExists($invitation->groom_photo);
+        Storage::disk('public')->assertExists($invitation->bride_photo);
+    }
+
+    public function test_uploading_a_new_groom_photo_deletes_the_previous_file(): void
+    {
+        Storage::fake('public');
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer, [
+            'groom_photo' => 'invitations/couple/old.jpg',
+        ]);
+
+        Storage::disk('public')->put('invitations/couple/old.jpg', 'old');
+
+        $this->actingAs($customer)->post('/invitation/groom-photo', [
+            'groom_photo' => UploadedFile::fake()->image('new.jpg', 1000, 1200),
+        ])->assertRedirect();
+
+        $invitation = Invitation::where('user_id', $customer->id)->first();
+        $this->assertNotSame('invitations/couple/old.jpg', $invitation->groom_photo);
+        Storage::disk('public')->assertMissing('invitations/couple/old.jpg');
+        Storage::disk('public')->assertExists($invitation->groom_photo);
+    }
+
+    public function test_customer_can_delete_own_groom_and_bride_photos(): void
+    {
+        Storage::fake('public');
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer, [
+            'groom_photo' => 'invitations/couple/groom.jpg',
+            'bride_photo' => 'invitations/couple/bride.jpg',
+        ]);
+
+        Storage::disk('public')->put('invitations/couple/groom.jpg', 'groom');
+        Storage::disk('public')->put('invitations/couple/bride.jpg', 'bride');
+
+        $this->actingAs($customer)->delete('/invitation/groom-photo')->assertRedirect();
+        $this->actingAs($customer)->delete('/invitation/bride-photo')->assertRedirect();
+
+        $invitation = Invitation::where('user_id', $customer->id)->first();
+        $this->assertNull($invitation->groom_photo);
+        $this->assertNull($invitation->bride_photo);
+        Storage::disk('public')->assertMissing('invitations/couple/groom.jpg');
+        Storage::disk('public')->assertMissing('invitations/couple/bride.jpg');
+    }
+
+    public function test_groom_photo_upload_rejects_non_image(): void
+    {
+        Storage::fake('public');
+        $customer = $this->makeUser('customer');
+        $this->makeInvitationFor($customer);
+
+        $this->actingAs($customer)->post('/invitation/groom-photo', [
+            'groom_photo' => UploadedFile::fake()->create('doc.pdf', 100, 'application/pdf'),
+        ])->assertSessionHasErrors('groom_photo');
+    }
+
     public function test_customer_can_save_youtube_music_url_via_web(): void
     {
         $customer = $this->makeUser('customer');
@@ -513,13 +587,16 @@ class CustomerDashboardTest extends TestCase
 
     protected function makeUser(string $role, string $email = 'customer@example.com'): User
     {
-        return User::create([
+        $u = User::create([
             'name' => 'Test User',
             'email' => $email,
             'password' => 'password',
             'role' => $role,
             'status' => 'active',
         ]);
+        $u->markEmailAsVerified();
+
+        return $u;
     }
 
     protected function makeTemplate(array $overrides = []): Template
