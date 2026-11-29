@@ -411,13 +411,16 @@ class AdminPanelTest extends TestCase
 
     protected function makeUser(string $role, string $email = 'admin@example.com'): User
     {
-        return User::create([
+        $u = User::create([
             'name' => 'Test User',
             'email' => $role === 'admin' ? $email : ($email === 'admin@example.com' ? 'customer@example.com' : $email),
             'password' => 'password',
             'role' => $role,
             'status' => 'active',
         ]);
+        $u->markEmailAsVerified();
+
+        return $u;
     }
 
     protected function makeTemplate(array $overrides = []): Template

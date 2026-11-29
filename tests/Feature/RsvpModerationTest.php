@@ -131,13 +131,16 @@ class RsvpModerationTest extends TestCase
 
     protected function makeUser(string $email = 'customer@example.com', string $role = 'customer'): User
     {
-        return User::create([
+        $u = User::create([
             'name' => 'Test User',
             'email' => $email,
             'password' => 'password',
             'role' => $role,
             'status' => 'active',
         ]);
+        $u->markEmailAsVerified();
+
+        return $u;
     }
 
     protected function makeInvitation(User $user, array $overrides = []): Invitation

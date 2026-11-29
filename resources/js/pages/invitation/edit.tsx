@@ -5,16 +5,19 @@ import { PageHeader } from '@/components/shared/page-header'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import { DateTimeInput } from '@/components/ui/datetime-input'
+import { DateTimePicker } from '@/components/ui/datetime-picker'
 import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AlertCircle } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
-import { CheckCircle2, ImageOff, ImagePlus, LayoutTemplate, Trash2, Upload, XCircle } from 'lucide-react'
+import { CheckCircle2, ImageOff, LayoutTemplate, XCircle } from 'lucide-react'
 import { TemplateGallery } from '@/features/templates/template-gallery'
 import { GiftAccountsField } from '@/features/invitation/gift-accounts-field'
+import { CoverImageUploader } from '@/features/invitation/cover-image-uploader'
+import { GalleryUploader } from '@/features/invitation/gallery-uploader'
+import { SinglePhotoUploader } from '@/features/invitation/single-photo-uploader'
 import { useMediaUrl } from '@/lib/media'
 import type { InvitationData, OrderInfo, TemplateOption } from '@/types'
 
@@ -53,10 +56,6 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
         template_id: invitation.template ? String(invitation.template.id) : '',
     })
 
-    const coverForm = useForm<{ cover: File | null }>({ cover: null })
-
-    const galleryForm = useForm<{ gallery: File[] }>({ gallery: [] })
-
     const submit = (e: React.FormEvent) => {
         e.preventDefault()
         put('/invitation')
@@ -68,18 +67,6 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
         templateForm.put('/invitation', {
             onSuccess: () => setChangingTemplate(false),
         })
-    }
-
-    const submitCover = (e: React.FormEvent) => {
-        e.preventDefault()
-        if (!coverForm.data.cover) return
-        coverForm.post('/invitation/cover', { forceFormData: true })
-    }
-
-    const submitGallery = (e: React.FormEvent) => {
-        e.preventDefault()
-        if (galleryForm.data.gallery.length === 0) return
-        galleryForm.post('/invitation/gallery', { forceFormData: true })
     }
 
     const templateChanged = templateForm.data.template_id !== String(invitation.template?.id ?? '')
@@ -282,7 +269,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                         <CardDescription>Full names and nicknames.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className="grid gap-4 sm:grid-cols-3">
                             <div className="space-y-3">
                                 <Label htmlFor="groom_name">Groom Name</Label>
                                 <Input
@@ -293,6 +280,29 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                     disabled={processing}
                                 />
                                 {errors.groom_name && <p className="text-xs text-destructive">{errors.groom_name}</p>}
+                            </div>
+                            <div className="space-y-3">
+                                <Label htmlFor="groom_nickname">Groom Nickname</Label>
+                                <Input
+                                    id="groom_nickname"
+                                    value={data.groom_nickname}
+                                    onChange={(e) => setData('groom_nickname', e.target.value)}
+                                    disabled={processing}
+                                />
+                            </div>
+                            <div className="space-y-3">
+                                <Label htmlFor="groom_parents">Groom Parents</Label>
+                                <Input
+                                    id="groom_parents"
+                                    value={data.groom_parents}
+                                    onChange={(e) => setData('groom_parents', e.target.value)}
+                                    placeholder="Son of Mr. X & Mrs. Y"
+                                    error={errors.groom_parents}
+                                    disabled={processing}
+                                />
+                                {errors.groom_parents && (
+                                    <p className="text-xs text-destructive">{errors.groom_parents}</p>
+                                )}
                             </div>
                             <div className="space-y-3">
                                 <Label htmlFor="bride_name">Bride Name</Label>
@@ -306,15 +316,6 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                 {errors.bride_name && <p className="text-xs text-destructive">{errors.bride_name}</p>}
                             </div>
                             <div className="space-y-3">
-                                <Label htmlFor="groom_nickname">Groom Nickname</Label>
-                                <Input
-                                    id="groom_nickname"
-                                    value={data.groom_nickname}
-                                    onChange={(e) => setData('groom_nickname', e.target.value)}
-                                    disabled={processing}
-                                />
-                            </div>
-                            <div className="space-y-3">
                                 <Label htmlFor="bride_nickname">Bride Nickname</Label>
                                 <Input
                                     id="bride_nickname"
@@ -324,26 +325,12 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                 />
                             </div>
                             <div className="space-y-3">
-                                <Label htmlFor="groom_parents">Orang Tua Mempelai Pria</Label>
-                                <Input
-                                    id="groom_parents"
-                                    value={data.groom_parents}
-                                    onChange={(e) => setData('groom_parents', e.target.value)}
-                                    placeholder="Putra dari Bapak X & Ibu Y"
-                                    error={errors.groom_parents}
-                                    disabled={processing}
-                                />
-                                {errors.groom_parents && (
-                                    <p className="text-xs text-destructive">{errors.groom_parents}</p>
-                                )}
-                            </div>
-                            <div className="space-y-3">
-                                <Label htmlFor="bride_parents">Orang Tua Mempelai Wanita</Label>
+                                <Label htmlFor="bride_parents">Bride Parents</Label>
                                 <Input
                                     id="bride_parents"
                                     value={data.bride_parents}
                                     onChange={(e) => setData('bride_parents', e.target.value)}
-                                    placeholder="Putri dari Bapak X & Ibu Y"
+                                    placeholder="Daughter of Mr. X & Mrs. Y"
                                     error={errors.bride_parents}
                                     disabled={processing}
                                 />
@@ -361,13 +348,13 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                         <CardDescription>Akad and resepsi schedule &amp; locations.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-3">
                                 <Label htmlFor="akad_date">Akad Date</Label>
-                                <DateTimeInput
+                                <DateTimePicker
                                     id="akad_date"
                                     value={data.akad_date}
-                                    onChange={(e) => setData('akad_date', e.target.value)}
+                                    onChange={(value) => setData('akad_date', value)}
                                     error={errors.akad_date}
                                     disabled={processing}
                                 />
@@ -384,10 +371,10 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                             </div>
                             <div className="space-y-3">
                                 <Label htmlFor="resepsi_date">Resepsi Date</Label>
-                                <DateTimeInput
+                                <DateTimePicker
                                     id="resepsi_date"
                                     value={data.resepsi_date}
-                                    onChange={(e) => setData('resepsi_date', e.target.value)}
+                                    onChange={(value) => setData('resepsi_date', value)}
                                     error={errors.resepsi_date}
                                     disabled={processing}
                                 />
@@ -525,117 +512,78 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
 
             <Separator className="my-8" />
 
-            <div className="grid gap-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Cover Image</CardTitle>
-                        <CardDescription>Main photo of the invitation (max 5MB).</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {invitation.cover_image && (
-                            <div className="mb-4 flex items-start gap-3">
-                                <img
-                                    src={media(invitation.cover_image) ?? undefined}
-                                    alt="Cover"
-                                    className="h-40 w-auto rounded-lg border object-cover"
-                                />
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="text-destructive hover:bg-destructive/10"
-                                    onClick={() => {
-                                        if (window.confirm('Hapus foto cover?')) {
-                                            router.delete('/invitation/cover', { preserveScroll: true })
-                                        }
-                                    }}
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                    Hapus
-                                </Button>
-                            </div>
-                        )}
-                        <form onSubmit={submitCover} className="flex items-center gap-3">
-                            <Input
-                                id="cover"
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => coverForm.setData('cover', e.target.files?.[0] ?? null)}
-                                className="max-w-sm"
-                            />
-                            <Button type="submit" size="sm" className="shrink-0" loading={coverForm.processing} disabled={!coverForm.data.cover}>
-                                <ImagePlus className="h-4 w-4" />
-                                Upload Cover
-                            </Button>
-                        </form>
-                        {coverForm.errors.cover && (
-                            <p className="text-xs text-destructive mt-2">{coverForm.errors.cover}</p>
-                        )}
-                    </CardContent>
-                </Card>
+            <div className="space-y-6">
+                <div>
+                    <h2 className="text-lg font-semibold">Media</h2>
+                    <p className="text-sm text-muted-foreground">
+                        Cover dan galeri undangan. Pilih atau tarik foto, lalu periksa pratinjaunya sebelum
+                        diunggah.
+                    </p>
+                </div>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Gallery</CardTitle>
-                        <CardDescription>
-                            Multiple photos (max 5MB each). Uploaded photos are appended, not replaced.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {invitation.gallery.length > 0 && (
-                            <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-3 mb-4">
-                                {invitation.gallery.map((path) => (
-                                    <div key={path} className="relative">
-                                        <img
-                                            src={media(path) ?? undefined}
-                                            alt="Gallery"
-                                            className="aspect-square w-full rounded-lg border object-cover"
-                                        />
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            aria-label="Hapus foto"
-                                            className="absolute right-1 top-1 h-7 w-7 bg-card/90 text-destructive hover:bg-destructive/10"
-                                            onClick={() => {
-                                                if (window.confirm('Hapus foto ini dari galeri?')) {
-                                                    router.delete(`/invitation/gallery/${path}`, {
-                                                        preserveScroll: true,
-                                                    })
-                                                }
-                                            }}
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                        </Button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                        <form onSubmit={submitGallery} className="flex items-center gap-3">
-                            <Input
-                                id="gallery"
-                                type="file"
-                                accept="image/*"
-                                multiple
-                                onChange={(e) => galleryForm.setData('gallery', Array.from(e.target.files ?? []))}
-                                className="max-w-sm"
+                <div className="grid gap-6 xl:grid-cols-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Cover Image</CardTitle>
+                            <CardDescription>
+                                Foto utama undangan (maks. 5MB). Upload baru menggantikan cover lama.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <CoverImageUploader coverUrl={media(invitation.cover_image)} />
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Gallery</CardTitle>
+                            <CardDescription>
+                                Maksimal 12 foto, 5MB per foto. Foto baru ditambahkan, bukan menggantikan.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <GalleryUploader gallery={invitation.gallery} />
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Foto Mempelai Pria</CardTitle>
+                            <CardDescription>
+                                Foto portrait mempelai pria untuk section pasangan di undangan (maks. 5MB). Upload baru menggantikan foto lama.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <SinglePhotoUploader
+                                photoUrl={media(invitation.groom_photo)}
+                                uploadUrl="/invitation/groom-photo"
+                                deleteUrl="/invitation/groom-photo"
+                                fieldName="groom_photo"
+                                label="Foto Mempelai Pria"
+                                activeLabel="Foto mempelai pria aktif"
                             />
-                            <Button
-                                type="submit"
-                                size="sm"
-                                className="shrink-0"
-                                loading={galleryForm.processing}
-                                disabled={galleryForm.data.gallery.length === 0}
-                            >
-                                <Upload className="h-4 w-4" />
-                                Upload Photos
-                            </Button>
-                        </form>
-                        {galleryForm.errors.gallery && (
-                            <p className="text-xs text-destructive mt-2">{galleryForm.errors.gallery}</p>
-                        )}
-                    </CardContent>
-                </Card>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Foto Mempelai Wanita</CardTitle>
+                            <CardDescription>
+                                Foto portrait mempelai wanita untuk section pasangan di undangan (maks. 5MB). Upload baru menggantikan foto lama.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <SinglePhotoUploader
+                                photoUrl={media(invitation.bride_photo)}
+                                uploadUrl="/invitation/bride-photo"
+                                deleteUrl="/invitation/bride-photo"
+                                fieldName="bride_photo"
+                                label="Foto Mempelai Wanita"
+                                activeLabel="Foto mempelai wanita aktif"
+                            />
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
         </DashboardLayout>
     )

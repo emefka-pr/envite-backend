@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             'role' => 'admin',
             'status' => 'active',
         ]);
+        $admin->markEmailAsVerified();
 
         $customer = User::create([
             'name' => 'Customer',
@@ -34,6 +35,7 @@ class DatabaseSeeder extends Seeder
             'phone' => '08123456789',
             'status' => 'active',
         ]);
+        $customer->markEmailAsVerified();
 
         $template = Template::where('slug', 'classic-elegant')->firstOrFail();
 

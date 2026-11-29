@@ -55,13 +55,16 @@ class TemplateDeletionTest extends TestCase
 
     protected function makeAdmin(): User
     {
-        return User::create([
+        $u = User::create([
             'name' => 'Admin',
             'email' => 'admin@example.com',
             'password' => 'password',
             'role' => 'admin',
             'status' => 'active',
         ]);
+        $u->markEmailAsVerified();
+
+        return $u;
     }
 
     protected function makeTemplate(array $overrides = []): Template

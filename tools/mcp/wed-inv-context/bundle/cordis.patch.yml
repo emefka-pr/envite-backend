@@ -1,0 +1,11 @@
+- insert:
+    - id: mcp-wed-inv-context
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: wed-inv-context
+        transport: stdio
+        command: node
+        args: [C:/Project/wed-inv/tools/mcp/wed-inv-context/src/server.mjs, --root, C:/Project/wed-inv]
+        cwd: C:/Project/wed-inv
+        toolCallTimeoutMs: 60000
+        failOnStartupError: false

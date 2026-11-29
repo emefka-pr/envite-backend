@@ -15,12 +15,13 @@ interface TemplateCardProps {
 function formatPrice(price?: string | null): string | null {
   if (price === null || price === undefined || price === '') return null
   const value = Number(price)
-  if (Number.isNaN(value)) return null
+  if (Number.isNaN(value) || value <= 0) return null
   return `Rp ${value.toLocaleString('id-ID')}`
 }
 
 export function TemplateCard({ template, selected, disabled = false, onSelect }: TemplateCardProps) {
   const media = useMediaUrl()
+  const price = formatPrice(template.tier.price)
 
   return (
     <div
@@ -65,18 +66,17 @@ export function TemplateCard({ template, selected, disabled = false, onSelect }:
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-2">
-          <p className="font-medium leading-tight">{template.name}</p>
-          <Badge
-            variant={formatPrice(template.tier.price) ? 'default' : 'secondary'}
-            className="shrink-0"
-          >
-            {template.tier.name}
-          </Badge>
+          <div className="min-w-0">
+            <p className="font-medium leading-tight">{template.name}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {template.category ?? 'Uncategorized'}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <Badge variant={price ? 'default' : 'secondary'}>{template.tier.name}</Badge>
+            {price && <span className="text-xs font-semibold">{price}</span>}
+          </div>
         </div>
-
-        <p className="text-xs text-muted-foreground">
-          {template.category ?? 'Uncategorized'}
-        </p>
 
         <div className="mt-auto pt-2">
           {template.preview_url ? (

@@ -27,7 +27,7 @@ class RegisterTest extends TestCase
             'phone' => '08123456789',
         ]);
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('verification.notice'));
 
         $this->assertDatabaseHas('users', [
             'email' => 'budi@example.com',
@@ -74,6 +74,7 @@ class RegisterTest extends TestCase
             'role' => 'customer',
             'status' => 'active',
         ]);
+        $user->markEmailAsVerified();
 
         $this->actingAs($user)
             ->get('/login')

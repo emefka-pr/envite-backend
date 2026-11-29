@@ -128,14 +128,14 @@ export function SinglePhotoUploader({
         <form onSubmit={submit} className="space-y-4">
             {(previewUrl ?? photoUrl) && (
                 <figure className="animate-fade-in-up motion-reduce:animate-none">
-                    <div className="relative overflow-hidden rounded-xl border bg-muted">
+                    <div className="relative mx-auto aspect-square w-36 overflow-hidden rounded-full border bg-muted sm:w-40">
                         <img
                             src={(previewUrl ?? photoUrl) ?? undefined}
                             alt={previewUrl ? `Pratinjau ${label.toLowerCase()} baru` : label}
-                            className="h-44 w-full object-cover"
+                            className="h-full w-full object-cover object-top"
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-                        <span className="absolute bottom-2 left-3 text-xs font-medium text-white">
+                        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs font-medium text-white">
                             {previewUrl ? 'Pratinjau baru · belum diunggah' : activeLabel}
                         </span>
                         {!selected && !uploading && (

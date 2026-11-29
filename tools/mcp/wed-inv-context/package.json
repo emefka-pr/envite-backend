@@ -1,0 +1,17 @@
+{
+  "name": "@local/wed-inv-context-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.mjs",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.13.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

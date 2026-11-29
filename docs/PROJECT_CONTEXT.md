@@ -137,6 +137,17 @@ Admin panel login: `http://localhost:8000/admin` — only users with `role = adm
 | GET/POST | `/forgot-password` | throttled 5/min per email+IP; never reveals whether the address exists |
 | GET | `/reset-password/{token}` | reset form |
 | POST | `/reset-password` | completes the reset, throttled 5/min per IP |
+| GET | `/email/verify/{id}/{hash}` | verify email via signed URL; throttled 6/min per user+IP |
+| POST | `/email/verify` | resend verification email; throttled 5/min per user+IP |
+| GET | `/email/verify/notice` | Inertia notice page for unverified users |
+
+- **Email verification required** — `User` implements `MustVerifyEmail`; rute customer/admin memakai middleware `verified`, sehingga user unverified di-redirect ke `verification.notice` dan tidak bisa akses dashboard/admin sebelum klik link dari email.
+- **Register flow** — `RegisteredUserController` auto-login lalu redirect ke `verification.notice` (bukan ke dashboard). Akun `admin` hasil seeder sudah `markEmailAsVerified()`.
+- **Mail** — `config/mail.php` default masih `'log'` untuk dev; production harus set mailer nyata (smtp/ses/postmark/resend) + `APP_URL` publik + SPF/DKIM/DMARC.
+- **Password broker** — `config/auth.php` `passwords.users`: `expire 60`, `throttle 60` (eksplisit, default Laravel).
+- **Password policy seragam** — semua tempat (register, reset, ganti password di settings) memakai `Rules\Password::defaults()` (`min:8` minimal; versi Laravel ini tidak menolak `12345678` secara default, itu expected).
+- **Login error generic (anti-enumeration)** — akun non-aktif (`status != 'active'`) sengaja disamakan dengan kredensial salah: `AuthService::attempt()` return null, controller menampilkan "The provided credentials do not match our records.".
+- **Ganti password me-revoke sesi** — `UserService::updatePassword` me-reset `remember_token = Str::random(60)` (sama seperti reset via email) dan menghapus semua sesi lain milik user di tabel `sessions` kecuali sesi saat ini.
 
 - `RsvpRepository` / `RsvpService` own pagination and the summary shape:
   `total`, `hadir`, `tidak_hadir`, `ragu`, `attending_guests`.
@@ -305,10 +316,43 @@ Customers pick a template from a **card gallery**, not a plain dropdown.
   (`id, name, slug, category, tier{id,name,slug,level,price}, thumbnail, preview_url`),
   sorted by tier level then name, and is passed as `templates` to both pages.
   Templates whose tier is inactive are excluded.
-- The gallery groups cards by tier; each group shows the tier name, its price
-  and description.
+- The gallery is one dense grid of every template (ordered by tier, then name);
+  each card carries its own tier badge and price, so tiers stay readable without
+  section headers. Columns follow the **container**, not the viewport
+  (`@min-[520px]:grid-cols-2 @min-[840px]:grid-cols-3 @min-[1120px]:grid-cols-4`),
+  because the gallery is rendered inside cards of different widths on the create
+  and edit pages. Per-tier sections used to leave a single narrow column of cards
+  with two empty cells at desktop width.
 - Thumbnails are served from `/storage/{path}`; the **Preview** button opens `preview_url` in a new tab (falls back to "Preview belum tersedia." when empty).
 - Template changes are allowed at any time. Switching to a template whose tier
   is not covered by a paid order unpublishes the invitation until the order is
   marked paid (R2).
+
+## Invitation Media Upload (customer)
+
+`/invitation/edit` splits cover and gallery into a **Media** section with
+drag-and-drop pickers, instant previews and animated upload feedback (no extra
+library — everything is Inertia `useForm` + CSS keyframes).
+
+- `components/ui/dropzone.tsx` — reusable picker: click, keyboard
+  (`Enter`/`Space`), drag & drop, `error` prop (red + shake), disabled state.
+  It keeps a hidden `<input type="file">` so `accept`/`multiple` still work.
+- `features/invitation/cover-image-uploader.tsx` — single image. Selected file
+  is previewed from an object URL at full size, an overlay shows the upload
+  percentage, and a success chip confirms the replacement.
+- `features/invitation/gallery-uploader.tsx` — multi image. Pending photos get
+  their own thumbnail grid with per-file remove, then upload as one batch; the
+  photos that were just appended animate in (staggered, index-aware).
+- `features/invitation/media-limits.ts` — client mirror of the server rules
+  (`5MB`, `12` gallery photos) plus `formatBytes` / progress helpers. The server
+  (`UploadCoverRequest`, `UploadGalleryRequest`, `InvitationService::MAX_GALLERY`)
+  remains authoritative.
+- `features/invitation/upload-progress.tsx` — progress bar with shimmer sweep +
+  indeterminate mode, and the success chip.
+- Animations live in `resources/css/app.css` as `--animate-*` theme tokens
+  (`fade-in`, `fade-in-up`, `pop-in`, `success-pop`, `shake`, `shimmer`); pair
+  them with `motion-reduce:animate-none` (already done in the components).
+- Server errors still surface inline (`errors.cover`, `errors.gallery`,
+  `errors.gallery.*`), and existing photos/cover keep their delete buttons with
+  a loading state while the delete request runs.
 

@@ -37,9 +37,26 @@ Customer memilih template undangan lewat **galeri kartu** (thumbnail, kategori, 
 
 ## Definition of Done
 
-- [ ] Customer memilih template dari galeri saat create.
-- [ ] Customer bisa mengganti template dari halaman edit.
-- [ ] Template `inactive` tidak muncul di galeri dan ditolak saat submit.
-- [ ] Preview membuka `preview_url`.
-- [ ] Field Akad/Resepsi memakai `DateTimeInput` dan menampilkan error validasi.
-- [ ] `php artisan test` hijau, `npm run build` sukses.
+- [x] Customer memilih template dari galeri saat create.
+- [x] Customer bisa mengganti template dari halaman edit.
+- [x] Template `inactive` tidak muncul di galeri dan ditolak saat submit.
+- [x] Preview membuka `preview_url`.
+- [x] Field Akad/Resepsi memakai `DateTimeInput` dan menampilkan error validasi.
+- [x] `php artisan test` hijau, `npm run build` sukses.
+
+## Layout Update (desktop column flow)
+
+Awalnya galeri dirender satu `<section>` per tier, masing-masing dengan grid
+3 kolom sendiri. Karena hampir setiap tier hanya berisi 1 template, di desktop
+kartu-kartu turun ke bawah dengan 2 sel kosong di kanan tiap baris.
+
+Sekarang: **satu grid** untuk semua template (urutan tetap tier lalu nama),
+tier + harga tetap terlihat lewat badge di tiap kartu, dan jumlah kolom mengikuti
+**lebar kontainer** (container query), bukan viewport:
+
+`grid-cols-1 @min-[520px]:grid-cols-2 @min-[840px]:grid-cols-3 @min-[1120px]:grid-cols-4`
+
+Container query dipakai karena galeri muncul di dalam card yang lebarnya berbeda
+(`/invitation/create` vs `/invitation/edit`). Hasil ukur: 1440px → 3 kolom sejajar,
+1024px → 2 kolom, 390px → 1 kolom.
+

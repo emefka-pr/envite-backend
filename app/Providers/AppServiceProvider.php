@@ -86,6 +86,16 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by($request->ip()),
         ]);
 
+        RateLimiter::for('verification', fn (Request $request) => [
+            Limit::perMinute(6)->by($request->user()?->id ?: $request->ip()),
+        ]);
+
+        RateLimiter::for('verification-send', fn (Request $request) => [
+            Limit::perMinute(5)->by(
+                ($request->user()?->id ?? '').'|'.$request->ip(),
+            ),
+        ]);
+
         RateLimiter::for('ping', fn (Request $request) => [
             Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()),
         ]);

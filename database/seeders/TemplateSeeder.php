@@ -35,6 +35,15 @@ class TemplateSeeder extends Seeder
                 'status' => 'active',
             ],
             [
+                'name' => 'Retro',
+                'slug' => 'retro',
+                'component_slug' => 'retro',
+                'preview_url' => 'https://example.com/templates/retro',
+                'category' => 'retro',
+                'tier_id' => $tiers['free'],
+                'status' => 'active',
+            ],
+            [
                 'name' => 'Mini Game Adventure',
                 'slug' => 'mini-game',
                 'component_slug' => 'mini-game',

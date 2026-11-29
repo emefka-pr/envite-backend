@@ -7,7 +7,6 @@ use App\Repositories\UserRepository;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
@@ -23,10 +22,11 @@ class AuthService
             return null;
         }
 
+        // Akun non-aktif sengaja disamakan dengan kredensial salah (anti-enumeration).
+        // Controller menampilkan pesan generik "The provided credentials do not match our records."
+        // sehingga attacker tidak bisa membedakan mana akun yang ada tapi non-aktif.
         if ($user->status !== 'active') {
-            throw ValidationException::withMessages([
-                'email' => ['Your account is inactive or suspended.'],
-            ]);
+            return null;
         }
 
         auth()->login($user, $remember);

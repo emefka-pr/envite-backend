@@ -131,13 +131,16 @@ class GuestImportTest extends TestCase
 
     protected function makeCustomer(): User
     {
-        return User::create([
+        $u = User::create([
             'name' => 'Customer',
             'email' => 'customer@example.com',
             'password' => 'password',
             'role' => 'customer',
             'status' => 'active',
         ]);
+        $u->markEmailAsVerified();
+
+        return $u;
     }
 
     protected function makeInvitation(User $user, array $overrides = []): Invitation

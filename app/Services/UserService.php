@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Repositories\UserRepository;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class UserService
@@ -77,7 +79,19 @@ class UserService
 
     public function updatePassword(User $user, string $password): User
     {
-        $this->users->update($user, ['password' => $password]);
+        $this->users->update($user, [
+            'password' => $password,
+            // Revoke remember-token sebelumnya agar cookie "remember me" lama mati
+            // (sama seperti NewPasswordController saat password reset).
+            'remember_token' => Str::random(60),
+        ]);
+
+        // Hapus sesi lain milik user ini kecuali sesi yang sedang aktif —
+        // mencegah device lain yang mungkin compromised tetap login.
+        DB::table('sessions')
+            ->where('user_id', $user->id)
+            ->where('id', '!=', session()->getId())
+            ->delete();
 
         return $user->refresh();
     }

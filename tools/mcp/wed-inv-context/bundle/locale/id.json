@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Wed-inv context MCP",
+    "description": "Read-only MCP server yang memberi ringkasan struktur repo (tree, outline, search, jendela baris) agar eksplorasi tidak memuat isi file utuh ke konteks. Gunakan urutan: list_project_tree → get_file_outline → search_code → read_file_window. Semua output terpotong, vendor/.env diabaikan, dan traversal ditolak.",
+    "detail": "docs/DETAIL.md"
+  }
+}

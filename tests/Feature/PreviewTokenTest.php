@@ -137,13 +137,16 @@ class PreviewTokenTest extends TestCase
 
     protected function createCustomer(string $email = 'customer@example.com'): User
     {
-        return User::create([
+        $u = User::create([
             'name' => 'Customer',
             'email' => $email,
             'password' => 'password',
             'role' => 'customer',
             'status' => 'active',
         ]);
+        $u->markEmailAsVerified();
+
+        return $u;
     }
 
     protected function createInvitation(array $overrides = [], ?User $user = null): Invitation

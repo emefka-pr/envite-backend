@@ -37,13 +37,14 @@ class LoginTest extends TestCase
 
     public function test_admin_is_redirected_to_admin_dashboard_after_login(): void
     {
-        User::create([
+        $admin = User::create([
             'name' => 'Admin',
             'email' => 'admin@example.com',
             'password' => 'password',
             'role' => 'admin',
             'status' => 'active',
         ]);
+        $admin->markEmailAsVerified();
 
         $response = $this->post('/login', [
             'email' => 'admin@example.com',
@@ -86,7 +87,7 @@ class LoginTest extends TestCase
         ])->assertStatus(429);
     }
 
-    public function test_login_with_inactive_account_is_rejected_with_clear_message(): void
+    public function test_login_with_inactive_account_is_rejected_with_generic_message(): void
     {
         $this->makeUser(status: 'suspended');
 
@@ -98,7 +99,8 @@ class LoginTest extends TestCase
         $response->assertSessionHasErrors('email');
         $errors = session('errors')->all();
 
-        $this->assertStringContainsString('inactive or suspended', reset($errors));
+        // Anti-enumeration: pesan akun non-aktif harus IDENTIK dengan kredensial salah.
+        $this->assertSame('The provided credentials do not match our records.', reset($errors));
         $this->assertGuest();
     }
 
@@ -113,12 +115,15 @@ class LoginTest extends TestCase
 
     protected function makeUser(string $status = 'active'): User
     {
-        return User::create([
+        $user = User::create([
             'name' => 'Customer',
             'email' => 'customer@example.com',
             'password' => 'password',
             'role' => 'customer',
             'status' => $status,
         ]);
+        $user->markEmailAsVerified();
+
+        return $user;
     }
 }

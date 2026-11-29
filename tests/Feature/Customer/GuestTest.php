@@ -113,13 +113,16 @@ class GuestTest extends TestCase
 
     protected function makeUser(string $role, string $email = 'customer@example.com'): User
     {
-        return User::create([
+        $u = User::create([
             'name' => 'Test User',
             'email' => $email,
             'password' => 'password',
             'role' => $role,
             'status' => 'active',
         ]);
+        $u->markEmailAsVerified();
+
+        return $u;
     }
 
     protected function makeTemplate(): Template

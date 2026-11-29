@@ -112,14 +112,31 @@ class PasswordResetTest extends TestCase
         ])->assertSessionHasErrors('password');
     }
 
+    public function test_too_short_password_is_rejected_on_reset(): void
+    {
+        $user = $this->makeUser();
+
+        $this->post('/reset-password', [
+            'token' => 'whatever',
+            'email' => $user->email,
+            'password' => 'short',
+            'password_confirmation' => 'short',
+        ])->assertSessionHasErrors('password');
+
+        $this->assertTrue(Hash::check('password', $user->refresh()->password));
+    }
+
     protected function makeUser(): User
     {
-        return User::create([
+        $u = User::create([
             'name' => 'Customer',
             'email' => 'customer@example.com',
             'password' => 'password',
             'role' => 'customer',
             'status' => 'active',
         ]);
+        $u->markEmailAsVerified();
+
+        return $u;
     }
 }
