@@ -7,6 +7,7 @@ import {
   MessageSquare,
   Users,
   ShoppingCart,
+  ScrollText,
   Settings,
   type LucideIcon,
 } from 'lucide-react'
@@ -32,6 +33,7 @@ export const adminNavItems: NavItem[] = [
   { title: 'Tiers', href: '/admin/tiers', icon: Layers },
   { title: 'Invitations', href: '/admin/invitations', icon: Mail },
   { title: 'Orders', href: '/admin/orders', icon: ShoppingCart },
+  { title: 'Audit Logs', href: '/admin/audit-logs', icon: ScrollText },
   { title: 'Settings', href: '/settings', icon: Settings },
 ]
 

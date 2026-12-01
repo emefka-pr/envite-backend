@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SetOrderStatusRequest;
+use App\Services\AuditLogService;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -12,7 +13,8 @@ use Inertia\Response;
 class OrderController extends Controller
 {
     public function __construct(
-        protected OrderService $orderService
+        protected OrderService $orderService,
+        protected AuditLogService $auditLogs
     ) {}
 
     public function index(): Response
@@ -44,10 +46,19 @@ class OrderController extends Controller
 
         abort_unless($order !== null, 404);
 
+        $old = ['status' => $order->status, 'payment_method' => $order->payment_method];
         $this->orderService->markStatus(
             $order,
             $request->validated('status'),
             $request->validated('payment_method'),
+        );
+        $this->auditLogs->record(
+            $request->user(),
+            'order.status_updated',
+            $order->refresh(),
+            $old,
+            ['status' => $order->status, 'payment_method' => $order->payment_method],
+            $request
         );
 
         return back()->with('success', 'Order status updated.');

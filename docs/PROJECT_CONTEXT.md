@@ -7,8 +7,8 @@ Deep technical context for the Wedding Invitation backend. Referenced by `AGENTS
 Mini SaaS wedding invitation platform with 3 roles:
 
 - **Public (no login):** open invitation by slug, submit RSVP. Consumed by a separate Astro frontend (REST API only).
-- **Customer (API token):** register/login, manage one invitation, upload media, view incoming RSVPs.
-- **Admin (Inertia/React admin panel):** manage all user accounts (profiles, roles, status), templates, approve invitations, view orders.
+- **Customer (session):** register/login, manage one invitation, upload media, view incoming RSVPs.
+- **Admin (Inertia/React admin panel):** manage all user accounts (profiles, roles, status), templates, approve invitations, view orders, review audit logs.
 
 ## Stack
 
@@ -45,20 +45,21 @@ php artisan serve
 | Admin | `admin@example.com` | `password` |
 | Customer | `customer@example.com` | `password` |
 
-Admin panel login: `http://localhost:8000/admin` — only users with `role = admin` can access (via `User::canAccessPanel(Panel $panel)`).
+Admin panel login: `http://localhost:8000/admin` — only users with `role = admin` can access (via `role.admin` middleware + `verified`).
+
+## Production hardening (2026-12-01)
+
+- **Manual payment strategy:** premium gated by orders. Customer picks a paid template → one `orders` row `pending` → admin confirms manually in `/admin/orders` → `paid` → customer can publish. Admin override: `PUT /admin/invitations/{id}/publish`.
+- **Admin audit log:** table `admin_audit_logs` (`actor_id`, `action`, `target_type`, `target_id`, `old_values`, `new_values`, `ip_address`, `user_agent`). Recorded for user update/status, order status, invitation publish, template/tier CRUD, and admin wish visibility. Read-only UI at `/admin/audit-logs`. Secrets (password, token) are never written.
+- **Security headers:** `App\Http\Middleware\SecurityHeaders` appended globally (web + api). Config in `config/security.php` (`SECURITY_*` env). Headers: CSP, `Referrer-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`, HSTS on HTTPS only.
+- **Deployment:** see `docs/DEPLOYMENT.md` (release, Supervisor queue worker, scheduler cron, Nginx privacy log format, backup/restore, rollback).
+- **CI:** `.github/workflows/ci.yml` (Pint, PHPUnit, ESLint, typecheck, Vite build).
 
 ## API Endpoints
 
-### Auth
+> Catatan: API publik di bawah ini adalah satu-satunya API aktif. Tabel "Auth" dan "Customer Dashboard (`auth:sanctum`)" di bawah adalah arsip peninggalan Sanctum dan tidak lagi terdaftar di `routes/api.php`.
 
-| Method | Endpoint | Auth |
-|--------|----------|------|
-| POST | `/api/auth/register` | none |
-| POST | `/api/auth/login` | none |
-| POST | `/api/auth/logout` | Bearer |
-| GET | `/api/auth/me` | Bearer |
-
-### Web Auth & Settings
+## Web Auth & Settings
 
 | Method | Endpoint | Auth | Notes |
 |--------|----------|------|-------|
@@ -76,19 +77,15 @@ Admin panel login: `http://localhost:8000/admin` — only users with `role = adm
 |--------|----------|-------|
 | GET | `/api/invitations/{slug}` | only `is_published = true`; also accepts `?preview=` for drafts |
 | GET | `/api/invitations/{slug}/guest/{code}` | guest by `slug_code` |
+| GET | `/api/invitations/{slug}/wishes` | guestbook (requires `?to=`) |
 | POST | `/api/invitations/{slug}/rsvp` | rate limited `throttle:5,1`; `attendance: hadir\|tidak_hadir\|ragu` |
+| POST | `/api/invitations/{slug}/opened` | envelope open beacon |
 
-### Customer Dashboard (`auth:sanctum`)
+### Admin Audit Logs (web, Inertia)
 
-| Method | Endpoint | Notes |
-|--------|----------|-------|
-| GET | `/api/customer/invitation` | user's invitation (404 if none) |
-| POST | `/api/customer/invitation` | create (`template_id`, `groom_name`, `bride_name`) |
-| PUT | `/api/customer/invitation` | update own invitation |
-| POST | `/api/customer/invitation/cover` | upload cover (image, max 5MB) |
-| POST | `/api/customer/invitation/gallery` | upload gallery `gallery[]` (image, max 5MB each) |
-| DELETE | `/api/customer/invitation/cover` | remove the cover file + column |
-| DELETE | `/api/customer/invitation/gallery/{path}` | remove one gallery photo (must belong to the invitation) |
+| Method | Endpoint | Auth | Notes |
+|--------|----------|------|-------|
+| GET | `/admin/audit-logs` | admin | read-only list of sensitive admin actions |
 
 ### RSVP Monitoring (web, Inertia)
 

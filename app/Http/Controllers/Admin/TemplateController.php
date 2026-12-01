@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTemplateRequest;
 use App\Http\Requests\Admin\UpdateTemplateRequest;
+use App\Services\AuditLogService;
 use App\Services\TemplateService;
 use App\Services\TemplateTierService;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,8 @@ class TemplateController extends Controller
 {
     public function __construct(
         protected TemplateService $templateService,
-        protected TemplateTierService $templateTierService
+        protected TemplateTierService $templateTierService,
+        protected AuditLogService $auditLogs
     ) {}
 
     public function index(): Response
@@ -35,9 +37,17 @@ class TemplateController extends Controller
 
     public function store(StoreTemplateRequest $request): RedirectResponse
     {
-        $this->templateService->create(
+        $template = $this->templateService->create(
             $request->validated(),
             $request->file('thumbnail'),
+        );
+        $this->auditLogs->record(
+            $request->user(),
+            'template.created',
+            $template,
+            null,
+            ['name' => $template->name, 'slug' => $template->slug, 'tier_id' => $template->tier_id, 'status' => $template->status],
+            $request
         );
 
         return redirect()->route('admin.templates.index')
@@ -78,10 +88,19 @@ class TemplateController extends Controller
 
         abort_unless($template !== null, 404);
 
+        $old = ['name' => $template->name, 'slug' => $template->slug, 'tier_id' => $template->tier_id, 'status' => $template->status];
         $this->templateService->update(
             $template,
             $request->validated(),
             $request->file('thumbnail'),
+        );
+        $this->auditLogs->record(
+            $request->user(),
+            'template.updated',
+            $template->refresh(),
+            $old,
+            ['name' => $template->name, 'slug' => $template->slug, 'tier_id' => $template->tier_id, 'status' => $template->status],
+            $request
         );
 
         return redirect()->route('admin.templates.index')
@@ -94,11 +113,14 @@ class TemplateController extends Controller
 
         abort_unless($template !== null, 404);
 
+        $snapshot = ['id' => $template->id, 'name' => $template->name, 'slug' => $template->slug];
         try {
             $this->templateService->delete($template);
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors());
         }
+
+        $this->auditLogs->record(request()->user(), 'template.deleted', null, $snapshot, null, request());
 
         return redirect()->route('admin.templates.index')
             ->with('success', 'Template deleted successfully.');

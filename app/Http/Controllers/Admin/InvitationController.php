@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\SetInvitationPublishRequest;
 use App\Http\Requests\Admin\ToggleWishRequest;
 use App\Models\Invitation;
 use App\Models\Rsvp;
+use App\Services\AuditLogService;
 use App\Services\InvitationService;
 use App\Services\RsvpService;
 use App\Support\PreviewToken;
@@ -19,7 +20,8 @@ class InvitationController extends Controller
 {
     public function __construct(
         protected InvitationService $invitationService,
-        protected RsvpService $rsvpService
+        protected RsvpService $rsvpService,
+        protected AuditLogService $auditLogs
     ) {}
 
     public function index(): Response
@@ -119,7 +121,17 @@ class InvitationController extends Controller
 
         abort_unless($invitation !== null, 404);
 
+        $record = $invitation->rsvps()->find($rsvp);
+        $old = ['is_hidden' => $record ? (bool) $record->is_hidden : null];
         $this->rsvpService->setHidden($invitation, $rsvp, $request->boolean('is_hidden'));
+        $this->auditLogs->record(
+            $request->user(),
+            'invitation.wish_visibility_updated',
+            $record?->refresh(),
+            $old,
+            ['is_hidden' => $request->boolean('is_hidden')],
+            $request
+        );
 
         return back()->with('success', 'Status ucapan diperbarui.');
     }
@@ -130,7 +142,16 @@ class InvitationController extends Controller
 
         abort_unless($invitation !== null, 404);
 
+        $old = ['is_published' => (bool) $invitation->is_published];
         $this->invitationService->setPublished($invitation, $request->boolean('is_published'));
+        $this->auditLogs->record(
+            $request->user(),
+            'invitation.publish_updated',
+            $invitation->refresh(),
+            $old,
+            ['is_published' => (bool) $invitation->is_published],
+            $request
+        );
 
         return back()->with('success', 'Invitation status updated.');
     }

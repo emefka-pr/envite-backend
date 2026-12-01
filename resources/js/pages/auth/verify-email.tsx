@@ -5,15 +5,16 @@ import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { MailCheck, AlertCircle } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
+import type { InertiaSharedProps } from '@/types'
 
 interface VerifyEmailProps {
     status?: string | null
     email?: string
 }
 
-export default function VerifyEmailPage({...props}) {
-    const page = usePage()
-    const flash = (page.props as any).flash as { success?: string | null, error?: string | null } | undefined
+export default function VerifyEmailPage({ email }: VerifyEmailProps) {
+    const page = usePage<InertiaSharedProps>()
+    const flash = page.props.flash
     const { post, processing } = useForm({})
 
     return (
@@ -44,7 +45,7 @@ export default function VerifyEmailPage({...props}) {
 
                     <p className="text-sm text-muted-foreground text-center">
                         Thanks for signing up! Please check your inbox at{' '}
-                        <span className="font-medium text-foreground">{props.email || 'your email'}</span>{' '}
+                        <span className="font-medium text-foreground">{email || 'your email'}</span>{' '}
                         and click the verification link to activate your account.
                     </p>
 

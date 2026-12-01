@@ -641,10 +641,9 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 ### Sudah selesai
 
 - [x] Skema database + model + relasi + seeder
-- [x] Auth API (register/login/logout/me) dengan Sanctum
 - [x] Auth web (login/register/logout) dengan session
 - [x] API publik undangan + token tamu + rate limit
-- [x] Upload cover & galeri (termasuk hapus)
+- [x] Upload cover, foto mempelai & galeri (termasuk hapus)
 - [x] Dashboard customer (metrik + publish sendiri)
 - [x] CRUD undangan + ganti template kapan saja
 - [x] Manajemen tamu + link share per tamu
@@ -655,32 +654,41 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 - [x] Invitation lifecycle (publish + expiry + jumlah tamu RSVP)
 - [x] Frontend Astro: 3 template, envelope, countdown, galeri, RSVP, buku ucapan
 - [x] Mini-game pixel-art dengan fallback klasik
-- [x] 149 test lulus (651 assertion)
+- [x] Audit log admin (`admin_audit_logs` + halaman `/admin/audit-logs`)
+- [x] Security headers global (CSP, Referrer-Policy, HSTS, X-Content-Type-Options, X-Frame-Options, Permissions-Policy)
+- [x] Deployment runbook + contoh Supervisor/Nginx + backup database
+- [x] CI pipeline (`.github/workflows/ci.yml`)
+- [x] 270 test lulus (1166 assertion)
+
+### Strategi pembayaran manual (sementara, tanpa gateway)
+
+- Template gratis (`price = 0`): customer bisa publish langsung.
+- Template berbayar: customer memilih template → sistem membuat satu `orders` status `pending` → admin konfirmasi pembayaran manual (transfer, dsb.) di `/admin/orders` → status `paid` → customer bisa publish.
+- Admin punya override publish manual (`PUT /admin/invitations/{id}/publish`) untuk kebutuhan operasional.
+- Seluruh tindakan sensitif admin (user, order, publish, template, tier, wish) dicatat di `admin_audit_logs`.
 
 ### Belum dikerjakan / diketahui terbatas
 
 - [ ] **Integrasi payment gateway** — order masih dikonfirmasi manual oleh admin
       (`PUT /admin/orders/{order}/status`). `task-feature/order-feature.md` menunggu
       keputusan provider.
-- [ ] **Field profil tambahan di API** — `groom_parents`, `bride_parents`,
-      `groom_instagram`, `bride_instagram`, `milestones`, `venue_name`,
-      `max_guests`, `game_map_url`. Mini-game memakai fallback/placeholder.
+- [ ] **Field profil tambahan di API** — `groom_instagram`, `bride_instagram`,
+      `milestones`, `max_guests`, `game_map_url`. Mini-game memakai fallback/placeholder.
 - [ ] **QRIS image upload** untuk hadiah (bisa meniru pola `uploadCover`).
 - [ ] **Picker `expired_at` untuk customer** — kolom ini masih hanya bisa diubah admin/seeder.
-- [ ] **Domain production** — `config/cors.php` masih memakai `https://namadomain.com`.
 - [ ] **Export CSV / realtime RSVP** — ditunda.
-- [ ] **Endpoint API khusus dashboard customer** — dashboard memakai Inertia, tidak diperluas.
+- [ ] **Notifikasi email RSVP baru / invitation expired** — ditunda.
+- [ ] **2FA admin** — ditunda.
 
 ---
 
 ## 9. Peta Test
 
-`php artisan test` — 149 test, 651 assertion.
+`php artisan test` — 270 test, 1166 assertion.
 
 | File | Cakupan |
 |---|---|
 | `tests/Feature/InvitationTest.php` | API publik: field aman, token tamu, publish/expiry, RSVP (validasi + rate limit), `view_count`, `/wishes`, serialisasi waktu |
-| `tests/Feature/CustomerInvitationTest.php` | API customer: create/update/upload, isolasi antar customer, 401 tanpa token, gift accounts, `music_url` |
 | `tests/Feature/Customer/CustomerDashboardTest.php` | Halaman Inertia customer: dashboard, create, edit, ganti template, upload |
 | `tests/Feature/Customer/InvitationMediaTest.php` | Hapus cover & hapus satu foto galeri (termasuk penolakan lintas undangan) |
 | `tests/Feature/MediaStorageTest.php` | Disk media configurable: upload ke disk aktif, URL absolut di API publik, `media:sync` (copy/skip/dry-run), purge cache Cloudflare (aktif/nonaktif/chunking/gagal) |
@@ -688,8 +696,10 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 | `tests/Feature/Customer/GuestTest.php` | CRUD tamu + link share |
 | `tests/Feature/Customer/RsvpTest.php` | Halaman RSVP customer: filter, pagination, ringkasan, isolasi kepemilikan |
 | `tests/Feature/Admin/AdminPanelTest.php` | Akses admin, kelola user (guard rail), template, undangan, detail RSVP |
+| `tests/Feature/Admin/AuditLogTest.php` | Audit log admin: akses halaman, pencatatan aksi sensitif, tidak menyimpan password |
+| `tests/Feature/SecurityHeadersTest.php` | Header CSP/Referrer-Policy/HSTS/X-Content-Type-Options/X-Frame-Options pada web & API |
 | `tests/Feature/TemplateDeletionTest.php` | Template dipakai undangan tidak bisa dihapus |
-| `tests/Feature/Auth/LoginTest.php` · `RegisterTest.php` · `AuthTest.php` | Login/register web & API, status non-aktif ditolak |
+| `tests/Feature/Auth/LoginTest.php` · `RegisterTest.php` · `AuthTest.php` | Login/register web, status non-aktif ditolak |
 | `tests/Feature/SettingsTest.php` | Update profil & ganti password |
 
 ---
@@ -704,6 +714,7 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 | `TASK.md` | Instruksi awal Phase 0–6 | Historis (masih menyebut Filament) |
 | `task-feature/*.md` | Spec per fitur | Akurat, ditulis sebelum implementasi |
 | `docs/OVERVIEW.md` | **Dokumen ini** — ringkasan menyeluruh | Paling akurat saat ini |
+| `docs/DEPLOYMENT.md` | Runbook production (release, queue, scheduler, backup/restore, Nginx, Supervisor) | Akurat |
 | `wed-inv-frontend/README.md` | Dokumentasi frontend lengkap | Akurat |
 | `wed-inv-frontend/AGENTS.md` | Aturan kerja agent frontend | Akurat |
 

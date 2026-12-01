@@ -257,6 +257,41 @@ class PremiumGatingTest extends TestCase
         $this->assertTrue($invitation->refresh()->is_published);
     }
 
+    public function test_manual_payment_flow_pending_order_cannot_publish_until_admin_marks_paid(): void
+    {
+        $admin = $this->makeUser('admin', 'admin@example.com');
+        $customer = $this->makeUser('customer');
+        $tier = $this->paidTier();
+        $free = $this->makeTemplate(['slug' => 'free-one', 'component_slug' => 'free-one']);
+        $paid = $this->makeTemplateOnTier($tier, 'signature-one');
+        $invitation = $this->makeInvitation($customer, $free);
+
+        // Customer memilih template premium → sistem membuat order pending (manual, bukan checkout otomatis).
+        $this->actingAs($customer)->put('/invitation', ['template_id' => $paid->id])->assertRedirect();
+        $this->assertDatabaseHas('orders', [
+            'invitation_id' => $invitation->id,
+            'status' => 'pending',
+        ]);
+
+        // Sebelum admin konfirmasi pembayaran manual, publish harus ditolak.
+        $this->actingAs($customer)
+            ->put('/invitation/publish', ['is_published' => true])
+            ->assertSessionHasErrors('invitation');
+
+        $order = Order::where('invitation_id', $invitation->id)->firstOrFail();
+
+        // Admin konfirmasi pembayaran manual (transfer) di panel.
+        $this->actingAs($admin)
+            ->put("/admin/orders/{$order->id}/status", ['status' => 'paid', 'payment_method' => 'transfer'])
+            ->assertRedirect();
+
+        $this->actingAs($customer)
+            ->put('/invitation/publish', ['is_published' => true])
+            ->assertSessionHasNoErrors();
+
+        $this->assertTrue($invitation->refresh()->is_published);
+    }
+
     protected function makeUser(string $role, string $email = 'customer@example.com'): User
     {
         $u = User::create([
