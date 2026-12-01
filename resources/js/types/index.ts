@@ -68,6 +68,17 @@ export const adminMetricsSchema = z.object({
   published_invitations: z.number(),
   pending_orders: z.number(),
   total_revenue: z.number(),
+  expiring_invitations: z.array(
+    z.object({
+      id: z.number(),
+      slug: z.string(),
+      groom_name: z.string(),
+      bride_name: z.string(),
+      customer_name: z.string().nullable(),
+      customer_email: z.string().nullable(),
+      expired_at: z.string().nullable(),
+    })
+  ).default([]),
 })
 
 export type AdminMetrics = z.infer<typeof adminMetricsSchema>

@@ -1,6 +1,7 @@
-import { Users, Mail, CheckCircle2, ShoppingCart, DollarSign } from 'lucide-react'
+import { Users, Mail, CheckCircle2, ShoppingCart, DollarSign, Clock } from 'lucide-react'
 import { DashboardLayout } from '@/layouts/dashboard-layout'
 import { PageHeader } from '@/components/shared/page-header'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { StatCard } from '@/features/dashboard/stat-card'
 import { adminMetricsSchema } from '@/types'
 
@@ -46,6 +47,45 @@ export default function AdminDashboardPage({ metrics }: { metrics?: Record<strin
           description="From paid orders"
         />
       </div>
+
+      {m.expiring_invitations.length > 0 && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Clock className="h-4 w-4" />
+              Invitation akan berakhir dalam 7 hari ({m.expiring_invitations.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-muted-foreground">
+                    <th className="pb-3 pr-4 pl-5 font-medium">Invitation</th>
+                    <th className="pb-3 pr-4 font-medium">Customer</th>
+                    <th className="pb-3 pr-4 font-medium">Expired</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {m.expiring_invitations.map((item) => (
+                    <tr key={item.id} className="border-b last:border-b-0">
+                      <td className="py-3 pr-4 pl-5">
+                        {item.groom_name} &amp; {item.bride_name}
+                        <div className="text-xs text-muted-foreground">{item.slug}</div>
+                      </td>
+                      <td className="py-3 pr-4">
+                        {item.customer_name ?? '—'}
+                        <div className="text-xs text-muted-foreground">{item.customer_email ?? ''}</div>
+                      </td>
+                      <td className="py-3 pr-4">{item.expired_at}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </DashboardLayout>
   )
 }

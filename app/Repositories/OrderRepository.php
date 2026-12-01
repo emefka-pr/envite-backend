@@ -6,7 +6,10 @@ use App\Models\Invitation;
 use App\Models\Order;
 use App\Models\Template;
 use App\Models\TemplateTier;
+use App\Models\User;
+use App\Notifications\NewPendingOrderNotification;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Notification;
 
 class OrderRepository
 {
@@ -78,11 +81,31 @@ class OrderRepository
             return $pending->refresh();
         }
 
-        return Order::create(array_merge($values, [
+        $created = Order::create(array_merge($values, [
             'user_id' => $invitation->user_id,
             'invitation_id' => $invitation->id,
             'status' => 'pending',
         ]));
+
+        $this->notifyAdminsOfPending($created);
+
+        return $created;
+    }
+
+    /**
+     * Tell every active admin that a new pending order needs manual
+     * confirmation. Best-effort: a mail failure must not fail order sync.
+     */
+    protected function notifyAdminsOfPending(Order $order): void
+    {
+        try {
+            $admins = User::where('role', 'admin')->where('status', 'active')->get();
+            if ($admins->isNotEmpty()) {
+                Notification::send($admins, new NewPendingOrderNotification($order));
+            }
+        } catch (\Throwable) {
+            // Intentionally ignored.
+        }
     }
 
     /**

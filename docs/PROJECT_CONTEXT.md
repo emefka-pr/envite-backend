@@ -55,6 +55,17 @@ Admin panel login: `http://localhost:8000/admin` — only users with `role = adm
 - **Deployment:** see `docs/DEPLOYMENT.md` (release, Supervisor queue worker, scheduler cron, Nginx privacy log format, backup/restore, rollback).
 - **CI:** `.github/workflows/ci.yml` (Pint, PHPUnit, ESLint, typecheck, Vite build).
 
+## Notifications & expiry (2026-12-01)
+
+- **Queued transactional mail** (`ShouldQueue`, `tries=3`):
+  - `NewRsvpNotification` → owner, only on create (not update).
+  - `InvitationPublishedNotification` → owner on customer publish.
+  - `InvitationExpiringNotification` → owner via `invitations:remind-expiring` (daily 08:00, once per invitation per day via cache key).
+  - `NewPendingOrderNotification` → all active admins when a pending order is created.
+- **Auto-expiry:** `InvitationService::setPublished()` fills `expired_at = resepsi_date + 30 days` when publishing with no expiry set.
+- **Customer can edit `expired_at`** via `PUT /invitation` (`expired_at` nullable date, `after_or_equal:today`).
+- **Admin dashboard** metrics include `expiring_invitations` (published, expiring within 7 days).
+
 ## API Endpoints
 
 > Catatan: API publik di bawah ini adalah satu-satunya API aktif. Tabel "Auth" dan "Customer Dashboard (`auth:sanctum`)" di bawah adalah arsip peninggalan Sanctum dan tidak lagi terdaftar di `routes/api.php`.

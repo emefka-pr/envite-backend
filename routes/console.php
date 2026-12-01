@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Privacy retention: anonymise invitations that expired more than 90 days ago.
 Schedule::command('data:purge-expired')->dailyAt('03:00');
+
+// Owner reminder: invitations expiring within 7 days.
+Schedule::command('invitations:remind-expiring')->dailyAt('08:00');

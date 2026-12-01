@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\InvitationResource;
 use App\Models\Invitation;
 use App\Models\Rsvp;
+use App\Notifications\NewRsvpNotification;
 use App\Services\GuestOpenTracker;
 use App\Support\PreviewToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 class InvitationPublicController extends Controller
 {
@@ -150,6 +152,19 @@ class InvitationPublicController extends Controller
                 default => null,
             },
         ]);
+
+        // Notify the owner only for a genuinely new RSVP (not an update),
+        // best-effort so a mail failure never breaks the guest request.
+        if ($rsvp->wasRecentlyCreated) {
+            try {
+                $invitation->loadMissing('user');
+                if ($invitation->user) {
+                    Notification::send($invitation->user, new NewRsvpNotification($invitation, $rsvp));
+                }
+            } catch (\Throwable) {
+                // Intentionally ignored.
+            }
+        }
 
         // 200 when an existing RSVP was updated, 201 when it was created.
         return response()->json([

@@ -48,6 +48,7 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
         story: invitation.story ?? '',
         music_url: invitation.music_url ?? '',
         timezone: invitation.timezone ?? 'Asia/Jakarta',
+        expired_at: invitation.expired_at ?? '',
         gift_accounts: invitation.gift_accounts ?? [],
         gift_address: invitation.gift_address ?? '',
     })
@@ -414,6 +415,23 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                 error={errors.venue_name}
                                 disabled={processing}
                             />
+                        </div>
+                        <div className="space-y-3">
+                            <Label htmlFor="expired_at">Expiry Date (opsional)</Label>
+                            <Input
+                                id="expired_at"
+                                type="date"
+                                value={data.expired_at}
+                                onChange={(e) => setData('expired_at', e.target.value)}
+                                error={errors.expired_at}
+                                disabled={processing}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Kosongkan untuk auto-expiry (30 hari setelah resepsi saat publish).
+                            </p>
+                            {errors.expired_at && (
+                                <p className="text-xs text-destructive">{errors.expired_at}</p>
+                            )}
                         </div>
                     </CardContent>
                 </Card>

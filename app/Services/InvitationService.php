@@ -4,15 +4,21 @@ namespace App\Services;
 
 use App\Models\Invitation;
 use App\Models\User;
+use App\Notifications\InvitationPublishedNotification;
 use App\Repositories\InvitationRepository;
 use App\Support\MediaDisk;
+use App\Support\PreviewToken;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 class InvitationService
 {
     /** Whole-invitation gallery limit. */
     public const MAX_GALLERY = 12;
+
+    /** Days an automatically-expiring invitation stays live after the reception. */
+    public const AUTO_EXPIRY_DAYS = 30;
 
     public function __construct(
         protected InvitationRepository $invitations,
@@ -37,7 +43,13 @@ class InvitationService
 
     public function setPublished(Invitation $invitation, bool $published): Invitation
     {
-        $invitation->update(['is_published' => $published]);
+        $attributes = ['is_published' => $published];
+
+        if ($published && empty($invitation->expired_at) && $invitation->resepsi_date) {
+            $attributes['expired_at'] = $invitation->resepsi_date->copy()->addDays(self::AUTO_EXPIRY_DAYS)->toDateString();
+        }
+
+        $invitation->update($attributes);
 
         return $invitation->refresh();
     }
@@ -64,7 +76,35 @@ class InvitationService
             ]);
         }
 
-        return $this->setPublished($invitation, $published);
+        $result = $this->setPublished($invitation, $published);
+
+        if ($published) {
+            $this->notifyPublished($result);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Best-effort confirmation email. A mail failure must never roll back
+     * an already-successful publish, so errors are swallowed.
+     */
+    protected function notifyPublished(Invitation $invitation): void
+    {
+        try {
+            $owner = $invitation->user;
+            if (! $owner) {
+                return;
+            }
+
+            $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+            $token = app(PreviewToken::class)->make($invitation->slug);
+            $shareUrl = "{$frontendUrl}/{$invitation->slug}?preview={$token}";
+
+            Notification::send($owner, new InvitationPublishedNotification($invitation, $shareUrl));
+        } catch (\Throwable) {
+            // Intentionally ignored.
+        }
     }
 
     public function createForUser(User $user, array $data): Invitation

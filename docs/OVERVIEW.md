@@ -660,6 +660,14 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 - [x] CI pipeline (`.github/workflows/ci.yml`)
 - [x] 270 test lulus (1166 assertion)
 
+### Notifikasi & expiry lifecycle
+
+- [x] Notifikasi email queued: RSVP baru ke owner, publish confirmation, pengingat H-7 expiry, order pending ke admin
+- [x] Customer bisa mengedit `expired_at`; publish mengisi otomatis `resepsi_date + 30 hari` bila kosong
+- [x] Command `invitations:remind-expiring` (harian 08:00, idempoten per hari)
+- [x] Admin dashboard menampilkan invitation yang akan berakhir dalam 7 hari
+- [x] 281 test lulus (1200 assertion)
+
 ### Strategi pembayaran manual (sementara, tanpa gateway)
 
 - Template gratis (`price = 0`): customer bisa publish langsung.
@@ -675,16 +683,14 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 - [ ] **Field profil tambahan di API** — `groom_instagram`, `bride_instagram`,
       `milestones`, `max_guests`, `game_map_url`. Mini-game memakai fallback/placeholder.
 - [ ] **QRIS image upload** untuk hadiah (bisa meniru pola `uploadCover`).
-- [ ] **Picker `expired_at` untuk customer** — kolom ini masih hanya bisa diubah admin/seeder.
 - [ ] **Export CSV / realtime RSVP** — ditunda.
-- [ ] **Notifikasi email RSVP baru / invitation expired** — ditunda.
 - [ ] **2FA admin** — ditunda.
 
 ---
 
 ## 9. Peta Test
 
-`php artisan test` — 270 test, 1166 assertion.
+`php artisan test` — 281 test, 1200 assertion.
 
 | File | Cakupan |
 |---|---|
@@ -698,6 +704,7 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 | `tests/Feature/Admin/AdminPanelTest.php` | Akses admin, kelola user (guard rail), template, undangan, detail RSVP |
 | `tests/Feature/Admin/AuditLogTest.php` | Audit log admin: akses halaman, pencatatan aksi sensitif, tidak menyimpan password |
 | `tests/Feature/SecurityHeadersTest.php` | Header CSP/Referrer-Policy/HSTS/X-Content-Type-Options/X-Frame-Options pada web & API |
+| `tests/Feature/NotificationTest.php` | Notifikasi queued (RSVP baru, publish, order pending, reminder expiry) + customer expiry lifecycle |
 | `tests/Feature/TemplateDeletionTest.php` | Template dipakai undangan tidak bisa dihapus |
 | `tests/Feature/Auth/LoginTest.php` · `RegisterTest.php` · `AuthTest.php` | Login/register web, status non-aktif ditolak |
 | `tests/Feature/SettingsTest.php` | Update profil & ganti password |
