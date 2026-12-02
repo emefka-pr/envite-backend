@@ -61,6 +61,7 @@ class InvitationResource extends JsonResource
             'timezone' => $this->timezone ?: config('app.timezone'),
             'gift_accounts' => $this->gift_accounts ?? [],
             'gift_address' => $this->gift_address,
+            'gift_qris_image' => MediaDisk::url($this->gift_qris_image),
             'template' => $this->whenLoaded('template', fn () => [
                 'slug' => $this->template->slug,
                 'component_slug' => $this->template->component_slug,

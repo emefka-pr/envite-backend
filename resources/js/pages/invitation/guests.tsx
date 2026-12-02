@@ -1,6 +1,6 @@
 import { useForm, router, usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
-import { Check, Copy, MessageCircle, Trash2, UserPlus, Users, Upload } from 'lucide-react'
+import { Check, Copy, Download, MessageCircle, Trash2, UserPlus, Users, Upload } from 'lucide-react'
 import { DashboardLayout } from '@/layouts/dashboard-layout'
 import { PageHeader } from '@/components/shared/page-header'
 import { ActionMenu, type ActionMenuItem } from '@/components/shared/action-menu'
@@ -125,6 +125,14 @@ export default function InvitationGuestsPage({ invitation, guests }: GuestsPageP
         description="Kelola tamu dan bagikan link undangan personal."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => (window.location.href = '/invitation/guests/export')}
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </Button>
             <Button
               variant={onlyUnopened ? 'default' : 'outline'}
               size="sm"

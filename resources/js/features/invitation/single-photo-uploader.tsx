@@ -18,8 +18,8 @@ interface SinglePhotoUploaderProps {
     uploadUrl: string
     /** Endpoint that deletes the stored photo. */
     deleteUrl: string
-    /** Form field name expected by the server (`groom_photo` / `bride_photo`). */
-    fieldName: 'groom_photo' | 'bride_photo'
+    /** Form field name expected by the server (`groom_photo` / `bride_photo` / `qris`). */
+    fieldName: 'groom_photo' | 'bride_photo' | 'qris'
     /** Human label used in copy + aria text. */
     label: string
     /** Eyebrow shown over the preview, e.g. "Foto aktif". */

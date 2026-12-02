@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'timezone',
     'gift_accounts',
     'gift_address',
+    'gift_qris_image',
     'is_published',
     'expired_at',
     'view_count',

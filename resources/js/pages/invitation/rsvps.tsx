@@ -3,7 +3,7 @@ import { DashboardLayout } from '@/layouts/dashboard-layout'
 import { PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { AlertTriangle, ExternalLink, Users } from 'lucide-react'
+import { AlertTriangle, Download, ExternalLink, Users } from 'lucide-react'
 import { RsvpSummaryCards } from '@/features/rsvp/rsvp-summary'
 import { RsvpTable } from '@/features/rsvp/rsvp-table'
 import type { Attendance, PaginationLink, RsvpRow, RsvpSummary } from '@/types'
@@ -54,6 +54,14 @@ export default function InvitationRsvpsPage({ invitation, rsvps, summary, filter
                 {f.label}
               </Button>
             ))}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => (window.location.href = '/invitation/rsvps/export')}
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </Button>
             <Button
               variant="outline"
               size="sm"

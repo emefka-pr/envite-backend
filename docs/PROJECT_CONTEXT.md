@@ -66,6 +66,11 @@ Admin panel login: `http://localhost:8000/admin` — only users with `role = adm
 - **Customer can edit `expired_at`** via `PUT /invitation` (`expired_at` nullable date, `after_or_equal:today`).
 - **Admin dashboard** metrics include `expiring_invitations` (published, expiring within 7 days).
 
+## CSV export & QRIS (2026-12-02)
+
+- **CSV export:** `GET /invitation/guests/export` and `GET /invitation/rsvps/export` (customer only, own invitation only, 404 otherwise). UTF-8 BOM, `text/csv`, `Content-Disposition` attachment. Export buttons live in the page headers.
+- **QRIS:** `invitations.gift_qris_image` (nullable). `POST /invitation/gift-qris` / `DELETE /invitation/gift-qris` (customer, `image|max:5120`, stored via `ImageUploadService` with `minWidth: 0`, max 1200px WebP). `InvitationResource` exposes `gift_qris_image` as absolute URL or null. Customer form shows QRIS uploader inside the Gift card.
+
 ## API Endpoints
 
 > Catatan: API publik di bawah ini adalah satu-satunya API aktif. Tabel "Auth" dan "Customer Dashboard (`auth:sanctum`)" di bawah adalah arsip peninggalan Sanctum dan tidak lagi terdaftar di `routes/api.php`.

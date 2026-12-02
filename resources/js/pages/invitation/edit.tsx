@@ -520,6 +520,18 @@ export default function InvitationEditPage({ invitation, templates, order }: Edi
                                 <p className="text-xs text-destructive">{errors.gift_address}</p>
                             )}
                         </div>
+
+                        <div className="space-y-3">
+                            <Label>QRIS (opsional)</Label>
+                            <SinglePhotoUploader
+                                photoUrl={media(invitation.gift_qris_image)}
+                                uploadUrl="/invitation/gift-qris"
+                                deleteUrl="/invitation/gift-qris"
+                                fieldName="qris"
+                                label="QRIS"
+                                activeLabel="QRIS aktif"
+                            />
+                        </div>
                     </CardContent>
                 </Card>
 

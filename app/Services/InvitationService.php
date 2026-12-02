@@ -322,4 +322,44 @@ class InvitationService
 
         return $invitation->gallery;
     }
+
+    public function uploadGiftQris(User $user, UploadedFile $file): string
+    {
+        $invitation = $this->invitations->findByUser($user);
+
+        if (! $invitation) {
+            throw ValidationException::withMessages([
+                'invitation' => ['Invitation not found.'],
+            ]);
+        }
+
+        $previous = $invitation->gift_qris_image;
+        $path = $this->images->store($file, 'invitations/qris', maxWidth: 1200, minWidth: 0);
+        $invitation->gift_qris_image = $path;
+        $invitation->save();
+
+        if ($previous) {
+            MediaDisk::forget($previous);
+        }
+
+        return $path;
+    }
+
+    public function deleteGiftQris(User $user): void
+    {
+        $invitation = $this->invitations->findByUser($user);
+
+        if (! $invitation) {
+            throw ValidationException::withMessages([
+                'invitation' => ['Invitation not found.'],
+            ]);
+        }
+
+        if ($invitation->gift_qris_image) {
+            MediaDisk::forget($invitation->gift_qris_image);
+        }
+
+        $invitation->gift_qris_image = null;
+        $invitation->save();
+    }
 }

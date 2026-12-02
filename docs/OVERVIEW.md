@@ -668,6 +668,13 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 - [x] Admin dashboard menampilkan invitation yang akan berakhir dalam 7 hari
 - [x] 281 test lulus (1200 assertion)
 
+### Export & QRIS
+
+- [x] Export CSV tamu dan RSVP (UTF-8 BOM, ownership enforced, tombol di header halaman)
+- [x] Upload QRIS (`gift_qris_image`, pola `uploadCover`, ganti menghapus file lama)
+- [x] API publik mengekspos `gift_qris_image` sebagai URL absolut / null
+- [x] 291 test lulus (1239 assertion)
+
 ### Strategi pembayaran manual (sementara, tanpa gateway)
 
 - Template gratis (`price = 0`): customer bisa publish langsung.
@@ -682,15 +689,14 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
       keputusan provider.
 - [ ] **Field profil tambahan di API** — `groom_instagram`, `bride_instagram`,
       `milestones`, `max_guests`, `game_map_url`. Mini-game memakai fallback/placeholder.
-- [ ] **QRIS image upload** untuk hadiah (bisa meniru pola `uploadCover`).
-- [ ] **Export CSV / realtime RSVP** — ditunda.
+- [ ] **Realtime RSVP** — ditunda.
 - [ ] **2FA admin** — ditunda.
 
 ---
 
 ## 9. Peta Test
 
-`php artisan test` — 281 test, 1200 assertion.
+`php artisan test` — 291 test, 1239 assertion.
 
 | File | Cakupan |
 |---|---|
@@ -705,6 +711,8 @@ Undangan contoh: `http://localhost:4321/budi-siti?to={slug_code tamu di seeder}`
 | `tests/Feature/Admin/AuditLogTest.php` | Audit log admin: akses halaman, pencatatan aksi sensitif, tidak menyimpan password |
 | `tests/Feature/SecurityHeadersTest.php` | Header CSP/Referrer-Policy/HSTS/X-Content-Type-Options/X-Frame-Options pada web & API |
 | `tests/Feature/NotificationTest.php` | Notifikasi queued (RSVP baru, publish, order pending, reminder expiry) + customer expiry lifecycle |
+| `tests/Feature/Customer/CsvExportTest.php` | CSV export tamu & RSVP (header, BOM, ownership, 404 tanpa invitation) |
+| `tests/Feature/Customer/GiftQrisTest.php` | Upload/ganti/hapus QRIS, validasi image, API publik `gift_qris_image` |
 | `tests/Feature/TemplateDeletionTest.php` | Template dipakai undangan tidak bisa dihapus |
 | `tests/Feature/Auth/LoginTest.php` · `RegisterTest.php` · `AuthTest.php` | Login/register web, status non-aktif ditolak |
 | `tests/Feature/SettingsTest.php` | Update profil & ganti password |

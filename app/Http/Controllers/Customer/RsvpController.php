@@ -4,22 +4,25 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Rsvp;
+use App\Services\CsvExportService;
 use App\Services\InvitationService;
 use App\Services\RsvpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Inertia\Response;
+use Inertia\Response as InertiaResponse;
 
 class RsvpController extends Controller
 {
     public function __construct(
         protected InvitationService $invitationService,
-        protected RsvpService $rsvpService
+        protected RsvpService $rsvpService,
+        protected CsvExportService $csv
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request): InertiaResponse
     {
         $invitation = $this->invitationService->getForUser($request->user());
 
@@ -67,5 +70,14 @@ class RsvpController extends Controller
         }
 
         return back()->with('success', 'Status ucapan diperbarui.');
+    }
+
+    public function export(): Response
+    {
+        $invitation = $this->invitationService->getForUser(request()->user());
+
+        abort_unless($invitation !== null, 404, 'Invitation not found.');
+
+        return $this->csv->rsvpsForUser(request()->user(), $invitation);
     }
 }

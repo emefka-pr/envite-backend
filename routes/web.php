@@ -41,6 +41,10 @@ Route::middleware(['auth', 'verified', 'role.customer'])->group(function () {
         ->name('customer.invitation.bride-photo');
     Route::delete('invitation/bride-photo', [InvitationController::class, 'deleteBridePhoto'])
         ->name('customer.invitation.bride-photo.destroy');
+    Route::post('invitation/gift-qris', [InvitationController::class, 'uploadGiftQris'])
+        ->name('customer.invitation.gift-qris');
+    Route::delete('invitation/gift-qris', [InvitationController::class, 'deleteGiftQris'])
+        ->name('customer.invitation.gift-qris.destroy');
     Route::post('invitation/gallery', [InvitationController::class, 'uploadGallery'])
         ->name('customer.invitation.gallery');
     Route::delete('invitation/gallery/{path}', [InvitationController::class, 'destroyGallery'])
@@ -49,6 +53,8 @@ Route::middleware(['auth', 'verified', 'role.customer'])->group(function () {
 
     Route::get('invitation/guests', [GuestController::class, 'index'])
         ->name('customer.invitation.guests');
+    Route::get('invitation/guests/export', [GuestController::class, 'export'])
+        ->name('customer.invitation.guests.export');
     Route::post('invitation/guests', [GuestController::class, 'store'])
         ->name('customer.invitation.guests.store');
     Route::post('invitation/guests/import', [GuestController::class, 'import'])
@@ -58,6 +64,8 @@ Route::middleware(['auth', 'verified', 'role.customer'])->group(function () {
 
     Route::get('invitation/rsvps', [RsvpController::class, 'index'])
         ->name('customer.invitation.rsvps');
+    Route::get('invitation/rsvps/export', [RsvpController::class, 'export'])
+        ->name('customer.invitation.rsvps.export');
     Route::put('invitation/rsvps/{rsvp}/hidden', [RsvpController::class, 'toggleHidden'])
         ->name('customer.invitation.rsvps.hidden');
 

@@ -6,21 +6,24 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\ImportGuestsRequest;
 use App\Http\Requests\Customer\StoreGuestRequest;
 use App\Models\Guest;
+use App\Services\CsvExportService;
 use App\Services\GuestService;
 use App\Services\InvitationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Inertia\Response;
+use Inertia\Response as InertiaResponse;
 
 class GuestController extends Controller
 {
     public function __construct(
         protected GuestService $guestService,
-        protected InvitationService $invitationService
+        protected InvitationService $invitationService,
+        protected CsvExportService $csv
     ) {}
 
-    public function index(): Response
+    public function index(): InertiaResponse
     {
         $invitation = $this->invitationService->getForUser(auth()->user());
 
@@ -81,5 +84,14 @@ class GuestController extends Controller
         }
 
         return back()->with('success', 'Guest deleted successfully.');
+    }
+
+    public function export(): Response
+    {
+        $invitation = $this->invitationService->getForUser(auth()->user());
+
+        abort_unless($invitation !== null, 404, 'Invitation not found.');
+
+        return $this->csv->guestsForUser(auth()->user(), $invitation);
     }
 }

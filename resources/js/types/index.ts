@@ -162,6 +162,7 @@ export interface InvitationData {
   timezone?: string | null
   gift_accounts?: GiftAccount[] | null
   gift_address?: string | null
+  gift_qris_image?: string | null
   is_published?: boolean
   expired_at?: string | null
   cover_image?: string | null

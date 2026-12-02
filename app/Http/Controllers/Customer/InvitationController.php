@@ -9,6 +9,7 @@ use App\Http\Requests\Customer\UpdateInvitationRequest;
 use App\Http\Requests\Customer\UploadBridePhotoRequest;
 use App\Http\Requests\Customer\UploadCoverRequest;
 use App\Http\Requests\Customer\UploadGalleryRequest;
+use App\Http\Requests\Customer\UploadGiftQrisRequest;
 use App\Http\Requests\Customer\UploadGroomPhotoRequest;
 use App\Repositories\TemplateRepository;
 use App\Services\InvitationService;
@@ -67,6 +68,7 @@ class InvitationController extends Controller
                 'timezone' => $invitation->timezone ?: config('app.timezone'),
                 'gift_accounts' => $invitation->gift_accounts ?? [],
                 'gift_address' => $invitation->gift_address,
+                'gift_qris_image' => $invitation->gift_qris_image,
                 'cover_image' => $invitation->cover_image,
                 'groom_photo' => $invitation->groom_photo,
                 'bride_photo' => $invitation->bride_photo,
@@ -176,5 +178,19 @@ class InvitationController extends Controller
         }
 
         return back()->with('success', 'Photo removed.');
+    }
+
+    public function uploadGiftQris(UploadGiftQrisRequest $request): RedirectResponse
+    {
+        $this->invitationService->uploadGiftQris($request->user(), $request->file('qris'));
+
+        return back()->with('success', 'QRIS uploaded successfully.');
+    }
+
+    public function deleteGiftQris(): RedirectResponse
+    {
+        $this->invitationService->deleteGiftQris(request()->user());
+
+        return back()->with('success', 'QRIS removed.');
     }
 }
